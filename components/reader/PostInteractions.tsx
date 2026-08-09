@@ -1,5 +1,9 @@
 import Link from "next/link";
-import { ReactionType } from "@/generated/prisma/client";
+import {
+  CommentStatus,
+  ReactionType,
+  UserRole,
+} from "@/generated/prisma/client";
 import {
   addCommentAction,
   deleteCommentAction,
@@ -12,12 +16,12 @@ type CommentItem = {
   id: string;
   content: string;
   createdAt: Date;
-  status: string;
+  status: CommentStatus;
   userId: string;
   user: {
     name: string | null;
     email: string;
-    role: string;
+    role: UserRole;
   };
   replies: CommentItem[];
 };
@@ -64,8 +68,8 @@ function Comment({
   slug: string;
 }) {
   const canDelete = currentUserId === comment.userId;
-  const isAdmin = comment.user.role.toLowerCase() === "admin";
-  const isPending = comment.status === "PENDING";
+  const isAdmin = comment.user.role === UserRole.ADMIN;
+  const isPending = comment.status === CommentStatus.PENDING;
 
   return (
     <article className="border-t border-[var(--color-hairline)] py-6 first:border-t-0 first:pt-0">

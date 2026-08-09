@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { CommentStatus, ReactionType } from "@/generated/prisma/client";
 import { formatPostDate } from "@/lib/posts";
 
 type DashboardPost = {
@@ -22,7 +23,7 @@ type ReadingHistoryItem = {
 
 type ReactionItem = {
   id: string;
-  type: string;
+  type: ReactionType;
   createdAt: Date;
   post: DashboardPost;
 };
@@ -30,18 +31,27 @@ type ReactionItem = {
 type CommentItem = {
   id: string;
   content: string;
-  status: string;
+  status: CommentStatus;
   createdAt: Date;
   post: DashboardPost;
 };
 
-const reactionLabels: Record<string, string> = {
+// `satisfies` keeps the map exhaustive: add a ReactionType and this stops
+// compiling until there is a label for it.
+const reactionLabels = {
   LIKE: "Liked",
   THOUGHTFUL: "Thoughtful",
   USEFUL: "Useful",
   INSPIRING: "Inspiring",
   RELATABLE: "Relatable",
-};
+} satisfies Record<ReactionType, string>;
+
+const commentStatusLabels = {
+  PENDING: "Awaiting approval",
+  HIDDEN: "Hidden",
+  APPROVED: "Published",
+  REPORTED: "Under review",
+} satisfies Record<CommentStatus, string>;
 
 function Column({
   eyebrow,
@@ -144,7 +154,7 @@ export default function ReaderDashboard({
             href: `/blog/${post.slug}`,
             title: post.title,
             body: post.shortDescription,
-            meta: reactionLabels[type] ?? type,
+            meta: reactionLabels[type],
           }))}
         />
 
@@ -157,12 +167,7 @@ export default function ReaderDashboard({
             href: `/blog/${post.slug}`,
             title: post.title,
             body: content,
-            meta:
-              status === "PENDING"
-                ? "Awaiting approval"
-                : status === "HIDDEN"
-                  ? "Hidden"
-                  : "Published",
+            meta: commentStatusLabels[status],
           }))}
         />
 

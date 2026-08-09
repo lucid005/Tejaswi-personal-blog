@@ -26,6 +26,7 @@ export function isConfiguredAdmin(email: string | undefined | null) {
 export async function syncAdminProfile(authUser: {
   id: string;
   email?: string | null;
+  user_metadata?: { name?: string };
 }) {
   if (!isConfiguredAdmin(authUser.email)) {
     return null;
@@ -41,8 +42,10 @@ export async function syncAdminProfile(authUser: {
     create: {
       id: authUser.id,
       email: ADMIN_EMAIL,
-      name: "Tejaswi",
-      username: "tejaswi",
+      // No username here: it is @unique, so hardcoding one meant a reader who
+      // happened to hold that handle would break the admin's first sign-in.
+      // The display name comes from Supabase, and both are editable in settings.
+      name: authUser.user_metadata?.name ?? null,
       role: UserRole.ADMIN,
     },
   });
