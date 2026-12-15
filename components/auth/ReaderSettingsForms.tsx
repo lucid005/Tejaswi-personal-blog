@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import {
   ReaderAuthState,
-  readerLogoutAction,
+  navLogoutAction,
   updateReaderPasswordAction,
 } from "@/app/login/actions";
 
@@ -44,10 +44,6 @@ export default function ReaderSettingsForms({
     updateReaderPasswordAction,
     initialState,
   );
-  const [logoutState, logoutAction, isLoggingOut] = useActionState(
-    readerLogoutAction,
-    initialState,
-  );
 
   return (
     <div className="grid gap-6">
@@ -58,16 +54,14 @@ export default function ReaderSettingsForms({
         <h2 className="mt-3 font-[family-name:var(--font-newsreader)] text-[clamp(1.6rem,2.4vw,2rem)] font-normal leading-[1.1] tracking-[-0.01em] text-[var(--color-ink)]">
           Signed in as {userEmail}
         </h2>
-        <form action={logoutAction} className="mt-5">
+        <form action={navLogoutAction} className="mt-5">
           <button
             type="submit"
-            disabled={isLoggingOut}
             className="h-11 cursor-pointer border border-[var(--color-ink)] px-5 font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--color-ink)] transition hover:bg-[var(--color-ink)] hover:text-[var(--color-paper)] disabled:cursor-wait disabled:opacity-70"
           >
-            {isLoggingOut ? "Signing out…" : "Sign out"}
+            Sign out
           </button>
         </form>
-        <Message state={logoutState} />
       </section>
 
       <section className="border border-[var(--color-hairline)] bg-[var(--color-paper)] p-6">

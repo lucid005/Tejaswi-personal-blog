@@ -222,7 +222,7 @@ export default function PostInteractions({
         ) : (
           <p className="text-[15px] leading-7 text-[var(--color-muted)]">
             <Link
-              href="/login"
+              href={`/login?next=${encodeURIComponent(`/blog/${slug}`)}`}
               className="text-[var(--color-accent)] underline underline-offset-4 hover:text-[var(--color-ink)]"
             >
               Sign in

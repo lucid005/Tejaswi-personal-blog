@@ -99,7 +99,7 @@ export async function reactToPostAction(formData: FormData) {
   }
 
   revalidatePath(`/blog/${slug}`);
-  revalidatePath("/login");
+  revalidatePath("/account");
 }
 
 export async function savePostAction(formData: FormData) {
@@ -126,7 +126,7 @@ export async function savePostAction(formData: FormData) {
   });
 
   revalidatePath(`/blog/${slug}`);
-  revalidatePath("/login");
+  revalidatePath("/account");
 }
 
 export async function unsavePostAction(formData: FormData) {
@@ -146,7 +146,7 @@ export async function unsavePostAction(formData: FormData) {
   });
 
   revalidatePath(`/blog/${slug}`);
-  revalidatePath("/login");
+  revalidatePath("/account");
 }
 
 export async function trackReadingHistory(postId: string) {

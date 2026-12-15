@@ -87,6 +87,9 @@ export default function Navbar({ viewer }: { viewer: Viewer | null }) {
     return pathname === href || pathname.startsWith(`${href}/`);
   }
 
+  // Signing in from any page brings the reader back to it.
+  const signInHref =
+    pathname === "/login" ? "/login" : `/login?next=${encodeURIComponent(pathname)}`;
   const accountLabel = viewer?.name ?? viewer?.email ?? "";
   const initial = accountLabel.charAt(0).toUpperCase() || "?";
   const menuItem =
@@ -188,11 +191,11 @@ export default function Navbar({ viewer }: { viewer: Viewer | null }) {
                             Admin studio
                           </Link>
                         ) : null}
-                        <Link href="/login" onClick={closeAll} className={menuItem}>
+                        <Link href="/account" onClick={closeAll} className={menuItem}>
                           Your dashboard
                         </Link>
                         <Link
-                          href="/login/settings"
+                          href="/account/settings"
                           onClick={closeAll}
                           className={menuItem}
                         >
@@ -213,7 +216,7 @@ export default function Navbar({ viewer }: { viewer: Viewer | null }) {
               </>
             ) : (
               <Link
-                href="/login"
+                href={signInHref}
                 className="hidden text-[13px] text-[var(--color-muted)] transition hover:text-[var(--color-ink)] min-[640px]:inline"
               >
                 Sign in
@@ -269,14 +272,14 @@ export default function Navbar({ viewer }: { viewer: Viewer | null }) {
                 </Link>
               ) : null}
               <Link
-                href="/login"
+                href="/account"
                 onClick={closeAll}
                 className="border-b border-[var(--color-hairline)] py-3 text-sm text-[var(--color-muted)] transition hover:text-[var(--color-ink)]"
               >
                 Your dashboard
               </Link>
               <Link
-                href="/login/settings"
+                href="/account/settings"
                 onClick={closeAll}
                 className="border-b border-[var(--color-hairline)] py-3 text-sm text-[var(--color-muted)] transition hover:text-[var(--color-ink)]"
               >
@@ -293,7 +296,7 @@ export default function Navbar({ viewer }: { viewer: Viewer | null }) {
             </>
           ) : (
             <Link
-              href="/login"
+              href={signInHref}
               onClick={closeAll}
               className="border-b border-[var(--color-hairline)] py-3 text-sm text-[var(--color-muted)] transition hover:text-[var(--color-ink)]"
             >

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
+import NewsletterSignup from "@/components/newsletter/NewsletterSignup";
 import { getViewer } from "@/lib/viewer";
 
 type PageShellProps = {
@@ -23,6 +24,24 @@ export default async function PageShell({ children }: PageShellProps) {
       <div className="flex-1">{children}</div>
       <footer className="border-t border-[var(--color-hairline)] px-6 py-10 max-[640px]:px-4">
         <div className="mx-auto grid w-[min(100%,1200px)] gap-6">
+          <section
+            aria-labelledby="newsletter-heading"
+            className="mb-4 grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] items-end gap-8 border-b border-[var(--color-hairline)] pb-10 max-[900px]:grid-cols-1"
+          >
+            <div>
+              <h2
+                id="newsletter-heading"
+                className="font-[family-name:var(--font-newsreader)] text-2xl leading-tight text-[var(--color-ink)]"
+              >
+                New essays by email
+              </h2>
+              <p className="mt-2 max-w-[42ch] text-sm leading-6 text-[var(--color-muted)]">
+                Leave your name and email to hear when something new is
+                published.
+              </p>
+            </div>
+            <NewsletterSignup />
+          </section>
           <div className="grid grid-cols-[1fr_auto] items-end gap-6 max-[640px]:grid-cols-1">
             <div>
               <Link

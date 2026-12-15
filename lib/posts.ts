@@ -119,6 +119,37 @@ export async function getPostBySlugOrNotFound(slug: string) {
   return post;
 }
 
+/**
+ * The posts either side of this one by publish date. Inside a series they are
+ * the previous and next parts of that series; otherwise the older and newer
+ * posts on the whole blog.
+ */
+export async function getPostNeighbours(post: PublicPost) {
+  const now = new Date();
+  const at = post.publishedAt ?? now;
+  const scope = {
+    status: publishedPostWhere().status,
+    ...(post.seriesId ? { seriesId: post.seriesId } : {}),
+  };
+  const select = { slug: true, title: true } as const;
+
+  // ponytail: posts sharing the exact same publish time skip each other; fine for one author.
+  const [previous, next] = await Promise.all([
+    prisma.post.findFirst({
+      where: { ...scope, publishedAt: { lt: at } },
+      orderBy: { publishedAt: "desc" },
+      select,
+    }),
+    prisma.post.findFirst({
+      where: { ...scope, publishedAt: { gt: at, lte: now } },
+      orderBy: { publishedAt: "asc" },
+      select,
+    }),
+  ]);
+
+  return { previous, next };
+}
+
 export async function getRelatedPosts(post: PublicPost, take = 3) {
   const tagIds = post.tags.map(({ tag }) => tag.id);
 

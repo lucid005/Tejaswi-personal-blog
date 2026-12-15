@@ -8,7 +8,7 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       // Admin screens and the reader's own account pages are nobody else's
       // business, and none of them are useful in search results.
-      disallow: ["/admin", "/login", "/api/"],
+      disallow: ["/admin", "/login", "/account", "/auth", "/api/"],
     },
     sitemap: `${SITE_URL}/sitemap.xml`,
   };

@@ -124,7 +124,7 @@ export default function ReaderDashboard({
           a place to come back to.
         </p>
         <Link
-          href="/login/settings"
+          href="/account/settings"
           className="inline-grid h-10 place-items-center border border-[var(--color-ink)] px-4 font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--color-ink)] transition hover:bg-[var(--color-ink)] hover:text-[var(--color-paper)]"
         >
           Account settings

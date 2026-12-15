@@ -11,6 +11,7 @@ import { trackReadingHistory } from "@/app/blog/[slug]/actions";
 import {
   formatPostDate,
   getPostBySlug,
+  getPostNeighbours,
   getPostBySlugOrNotFound,
   getRelatedPosts,
 } from "@/lib/posts";
@@ -48,6 +49,63 @@ function coverImageFor(slug: string, existing?: string | null) {
   return `https://picsum.photos/seed/${encodeURIComponent(slug)}/1600/900`;
 }
 
+type Neighbour = { slug: string; title: string } | null;
+
+function PostNeighbours({
+  next,
+  previous,
+  series,
+}: {
+  next: Neighbour;
+  previous: Neighbour;
+  series: { slug: string; title: string } | null;
+}) {
+  if (!next && !previous) return null;
+
+  const label =
+    "font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.16em] text-[var(--color-subtle)] transition group-hover:text-[var(--color-accent)]";
+  const title =
+    "font-[family-name:var(--font-newsreader)] text-xl leading-snug text-[var(--color-ink)] transition group-hover:text-[var(--color-accent)]";
+
+  return (
+    <nav
+      aria-label={series ? `More from ${series.title}` : "More posts"}
+      className="mx-auto w-[min(100%,720px)] px-6 pb-[clamp(48px,7vw,80px)] max-[640px]:px-4"
+    >
+      {series ? (
+        <p className="mb-4 text-[15px] text-[var(--color-muted)]">
+          Part of the series{" "}
+          <Link
+            href={`/series/${series.slug}`}
+            className="text-[var(--color-accent)] underline underline-offset-4 hover:text-[var(--color-ink)]"
+          >
+            {series.title}
+          </Link>
+        </p>
+      ) : null}
+      <div className="grid grid-cols-2 gap-6 border-y border-[var(--color-hairline)] py-6 max-[640px]:grid-cols-1">
+        {previous ? (
+          <Link href={`/blog/${previous.slug}`} className="group grid content-start gap-2">
+            <span className={label}>← {series ? "Previous part" : "Older post"}</span>
+            <span className={title}>{previous.title}</span>
+          </Link>
+        ) : (
+          <span className="max-[640px]:hidden" />
+        )}
+        {next ? (
+          <Link
+            href={`/blog/${next.slug}`}
+            className="group grid content-start gap-2 text-right max-[640px]:text-left"
+          >
+            <span className={label}>{series ? "Next part" : "Newer post"} →</span>
+            <span className={title}>{next.title}</span>
+          </Link>
+        ) : null}
+      </div>
+    </nav>
+  );
+}
+
 export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const { slug } = await params;
   const post = await getPostBySlugOrNotFound(slug);
@@ -68,51 +126,58 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       }
     : { status: CommentStatus.APPROVED };
 
-  const [relatedPosts, comments, reactionCounts, currentReaction, savedPost] =
-    await Promise.all([
-      getRelatedPosts(post),
-      prisma.comment.findMany({
-        where: {
-          postId: post.id,
-          parentId: null,
-          ...commentVisibility,
+  const [
+    relatedPosts,
+    neighbours,
+    comments,
+    reactionCounts,
+    currentReaction,
+    savedPost,
+  ] = await Promise.all([
+    getRelatedPosts(post),
+    getPostNeighbours(post),
+    prisma.comment.findMany({
+      where: {
+        postId: post.id,
+        parentId: null,
+        ...commentVisibility,
+      },
+      include: {
+        user: {
+          select: { email: true, name: true, role: true },
         },
-        include: {
-          user: {
-            select: { email: true, name: true, role: true },
-          },
-          replies: {
-            where: commentVisibility,
-            include: {
-              user: {
-                select: { email: true, name: true, role: true },
-              },
-              replies: true,
+        replies: {
+          where: commentVisibility,
+          include: {
+            user: {
+              select: { email: true, name: true, role: true },
             },
-            orderBy: { createdAt: "asc" },
+            replies: true,
           },
+          orderBy: { createdAt: "asc" },
         },
-        orderBy: { createdAt: "desc" },
-      }),
-      prisma.reaction.groupBy({
-        by: ["type"],
-        where: { postId: post.id },
-        _count: { type: true },
-      }),
-      currentReader
-        ? prisma.reaction.findFirst({
-            where: { postId: post.id, userId: currentReader.id },
-            select: { type: true },
-          })
-        : null,
-      currentReader
-        ? prisma.savedPost.findUnique({
-            where: {
-              postId_userId: { postId: post.id, userId: currentReader.id },
-            },
-          })
-        : null,
-    ]);
+      },
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.reaction.groupBy({
+      by: ["type"],
+      where: { postId: post.id },
+      _count: { type: true },
+    }),
+    currentReader
+      ? prisma.reaction.findFirst({
+          where: { postId: post.id, userId: currentReader.id },
+          select: { type: true },
+        })
+      : null,
+    currentReader
+      ? prisma.savedPost.findUnique({
+          where: {
+            postId_userId: { postId: post.id, userId: currentReader.id },
+          },
+        })
+      : null,
+  ]);
 
   return (
     <PageShell>
@@ -222,6 +287,12 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
           </aside>
         ) : null}
       </article>
+
+      <PostNeighbours
+        next={neighbours.next}
+        previous={neighbours.previous}
+        series={post.series}
+      />
 
       <PostInteractions
         comments={comments}

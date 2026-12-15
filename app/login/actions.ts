@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { syncReaderProfile } from "@/lib/reader-auth";
 import { safeNext } from "@/lib/safe-redirect";
+import { SITE_URL } from "@/lib/site";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type ReaderAuthState = {
@@ -38,6 +39,7 @@ export async function readerSignupAction(
     return error("Enter a name, email, and password with at least 6 characters.");
   }
 
+  const next = safeNext(getString(formData, "next"));
   const supabase = await createSupabaseServerClient();
   const { data, error: signUpError } = await supabase.auth.signUp({
     email,
@@ -46,6 +48,9 @@ export async function readerSignupAction(
       data: {
         name,
       },
+      // The confirmation email links here; /auth/confirm signs the reader in
+      // and returns them to the page they signed up from.
+      emailRedirectTo: `${SITE_URL}/auth/confirm?next=${encodeURIComponent(next)}`,
     },
   });
 
@@ -62,15 +67,17 @@ export async function readerSignupAction(
     });
   }
 
-  revalidatePath("/login");
+  revalidatePath("/account");
 
-  // Only when the project signs new readers straight in; otherwise they still
-  // have an email to confirm and there is nowhere to send them yet.
+  // Only when the project signs new readers straight in; otherwise they finish
+  // through the confirmation email, which lands on /auth/confirm.
   if (data.session) {
-    redirect(safeNext(getString(formData, "next")));
+    redirect(next);
   }
 
-  return success("Account created. You can update your password from this page.");
+  return success(
+    `Almost there. We sent a confirmation link to ${email}. Open it to finish signing up, and it will bring you back to where you were.`,
+  );
 }
 
 export async function readerLoginAction(
@@ -98,7 +105,7 @@ export async function readerLoginAction(
     await syncReaderProfile(data.user);
   }
 
-  revalidatePath("/login");
+  revalidatePath("/account");
   redirect(safeNext(getString(formData, "next")));
 }
 
@@ -132,22 +139,10 @@ export async function updateReaderPasswordAction(
   return success("Password updated.");
 }
 
-// Plain redirecting variant for the navbar, which posts a bare form instead of
-// rendering the useActionState message that the settings page needs.
+// Signs out and returns to the home page. Used by the navbar and settings page.
 export async function navLogoutAction() {
   const supabase = await createSupabaseServerClient();
   await supabase.auth.signOut();
   revalidatePath("/", "layout");
   redirect("/");
-}
-
-export async function readerLogoutAction(
-  previousState: ReaderAuthState,
-): Promise<ReaderAuthState> {
-  void previousState;
-
-  const supabase = await createSupabaseServerClient();
-  await supabase.auth.signOut();
-  revalidatePath("/login");
-  return success("Signed out.");
 }

@@ -11,6 +11,12 @@ const initialState: NewsletterState = {
   message: "",
 };
 
+const labelClass =
+  "grid gap-2 font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--color-subtle)]";
+
+const inputClass =
+  "h-11 w-full min-w-0 border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3 text-[15px] normal-case tracking-normal text-[var(--color-ink)] outline-none transition focus:border-[var(--color-accent)] focus:shadow-[0_0_0_3px_var(--color-accent-soft)]";
+
 export default function NewsletterSignup() {
   const [state, formAction, isPending] = useActionState(
     subscribeNewsletterAction,
@@ -20,40 +26,42 @@ export default function NewsletterSignup() {
   return (
     <form
       action={formAction}
-      className="mt-10 grid w-full grid-cols-[1fr_1fr_auto] gap-2.5 max-[820px]:grid-cols-1"
+      className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-3 max-[720px]:grid-cols-1"
     >
-      <label className="block">
-        <span className="sr-only">Full Name</span>
+      <label className={labelClass}>
+        Name
         <input
-          className="min-h-[63px] w-full border border-[#6d675f] bg-transparent px-5 text-[0.98rem] font-semibold text-[#191817] outline-none placeholder:text-[#6f6962] focus:border-[#717a51] focus:shadow-[0_0_0_3px_rgba(113,122,81,0.16)]"
+          className={inputClass}
           name="name"
-          placeholder="Full Name"
           required
-          type="text"
+          autoComplete="name"
         />
       </label>
-      <label className="block">
-        <span className="sr-only">Email Address</span>
+      <label className={labelClass}>
+        Email
         <input
-          className="min-h-[63px] w-full border border-[#6d675f] bg-transparent px-5 text-[0.98rem] font-semibold text-[#191817] outline-none placeholder:text-[#6f6962] focus:border-[#717a51] focus:shadow-[0_0_0_3px_rgba(113,122,81,0.16)]"
+          className={inputClass}
           name="email"
-          placeholder="Email Address"
           required
           type="email"
+          autoComplete="email"
         />
       </label>
       <button
-        className="min-h-[63px] cursor-pointer bg-[#717a51] px-8 text-sm font-bold uppercase text-[#fffdf9] transition hover:bg-[#5f6944] active:translate-y-px disabled:cursor-wait disabled:opacity-70 max-[820px]:w-full"
+        className="h-11 cursor-pointer bg-[var(--color-ink)] px-5 font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--color-paper)] transition hover:bg-[var(--color-accent)] active:translate-y-px disabled:cursor-wait disabled:opacity-70"
         disabled={isPending}
         type="submit"
       >
-        {isPending ? "Saving" : "Sign Up"}
+        {isPending ? "Subscribing…" : "Subscribe"}
       </button>
       {state.message ? (
         <p
-          className={`col-span-full mt-2 text-sm font-bold ${
-            state.status === "success" ? "text-[#4f5740]" : "text-[#82331f]"
+          className={`col-span-full text-sm ${
+            state.status === "success"
+              ? "text-[var(--color-accent)]"
+              : "text-[var(--color-danger)]"
           }`}
+          role={state.status === "error" ? "alert" : "status"}
         >
           {state.message}
         </p>
