@@ -1,234 +1,225 @@
-import { PostStatus, Prisma } from "@/generated/prisma/client";
+"use client";
+
+import { FormEvent, startTransition, useActionState, useState } from "react";
+import {
+  savePostAction,
+  type PostFormState,
+} from "@/app/admin/(dashboard)/posts/actions";
 import CoverImageField from "@/components/admin/CoverImageField";
+import * as ui from "@/components/admin/ui";
+import FormattedContent from "@/components/FormattedContent";
+import type { Prisma } from "@/generated/prisma/client";
 
-type CategoryOption = {
-  id: string;
-  name: string;
-};
+type Option = { id: string; name: string };
 
-type TagOption = {
-  id: string;
-  name: string;
-};
-
-type SeriesOption = {
-  id: string;
-  title: string;
-};
-
-type AdminPost = Prisma.PostGetPayload<{
-  include: {
-    tags: true;
-  };
-}>;
+type AdminPost = Prisma.PostGetPayload<{ include: { tags: true } }>;
 
 type PostFormProps = {
-  action: (formData: FormData) => void;
-  categories: CategoryOption[];
-  mode: "create" | "edit";
+  categories: Option[];
   post?: AdminPost;
-  seriesList: SeriesOption[];
-  tags: TagOption[];
+  seriesList: Option[];
+  /** Where the post stands now, e.g. "Draft" or "Published Jun 15, 2026". */
+  statusNote: string;
+  /** Whether readers can see the post right now. */
+  isLive: boolean;
+  tags: Option[];
 };
 
-function formatDateTimeLocal(date?: Date | null) {
-  if (!date) {
-    return "";
-  }
+const NEW = "__new";
+const initialState: PostFormState = { error: null };
 
+function toLocalInput(date: Date) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
     .toISOString()
     .slice(0, 16);
 }
 
-function FieldGroup({
+function Section({
   children,
-  description,
   title,
 }: {
   children: React.ReactNode;
-  description: string;
   title: string;
 }) {
   return (
-    <section className="border border-[#d9cec1] bg-[#fffaf2]">
-      <div className="border-b border-[#d9cec1] px-5 py-4">
-        <h2 className="font-fraunces text-3xl font-medium">{title}</h2>
-        <p className="mt-1 text-sm font-semibold leading-6 text-[#6f6962]">
-          {description}
-        </p>
-      </div>
-      <div className="grid gap-5 p-5">{children}</div>
+    <section className={`${ui.panel} grid gap-5 p-5`}>
+      <h2 className={ui.sectionTitle}>{title}</h2>
+      {children}
     </section>
   );
 }
 
-function Label({
-  children,
-  label,
-}: {
-  children: React.ReactNode;
-  label: string;
-}) {
-  return (
-    <label className="grid gap-2 text-sm font-black uppercase tracking-[0.14em] text-[#5f594f]">
-      {label}
-      {children}
-    </label>
-  );
-}
-
-const inputClass =
-  "min-h-[54px] border border-[#8a8277] bg-transparent px-4 text-base font-semibold normal-case tracking-normal text-[#191817] outline-none placeholder:text-[#6f6962] focus:border-[#717a51] focus:shadow-[0_0_0_3px_rgba(113,122,81,0.16)]";
-
-const textareaClass =
-  "min-h-[180px] resize-y border border-[#8a8277] bg-transparent px-4 py-3 text-base font-semibold normal-case leading-7 tracking-normal text-[#191817] outline-none placeholder:text-[#6f6962] focus:border-[#717a51] focus:shadow-[0_0_0_3px_rgba(113,122,81,0.16)]";
-
 export default function PostForm({
-  action,
   categories,
-  mode,
+  isLive,
   post,
   seriesList,
+  statusNote,
   tags,
 }: PostFormProps) {
-  const selectedTags = new Set(post?.tags.map((tag) => tag.tagId) ?? []);
+  const [state, formAction, isPending] = useActionState(
+    savePostAction,
+    initialState,
+  );
+  const [content, setContent] = useState(post?.content ?? "");
+  const [category, setCategory] = useState(post?.categoryId ?? "");
+  const [series, setSeries] = useState(post?.seriesId ?? "");
+  const [scheduling, setScheduling] = useState(false);
+  const selectedTags = new Set(post?.tags.map((tag) => tag.tagId));
+  const scheduledAt =
+    post?.publishedAt && post.publishedAt > new Date()
+      ? post.publishedAt
+      : null;
+
+  // Submit by hand instead of <form action>, which would clear every field
+  // after an error. The clicked button says what to do (draft, publish, schedule).
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(
+      event.currentTarget,
+      (event.nativeEvent as SubmitEvent).submitter,
+    );
+    const when = formData.get("scheduledFor");
+    if (typeof when === "string" && when) {
+      formData.set("scheduledFor", new Date(when).toISOString());
+    }
+    startTransition(() => formAction(formData));
+  }
 
   return (
-    <form action={action} className="grid gap-6">
+    <form onSubmit={handleSubmit} className="grid gap-6">
       {post ? <input name="id" type="hidden" value={post.id} /> : null}
 
-      <FieldGroup
-        description="The public title, URL slug, and short summary readers see first."
-        title="Identity"
-      >
-        <div className="grid grid-cols-2 gap-4 max-[760px]:grid-cols-1">
-          <Label label="Title">
-            <input
-              className={inputClass}
-              defaultValue={post?.title}
-              name="title"
-              placeholder="Post title"
-              required
-            />
-          </Label>
-          <Label label="Slug">
-            <input
-              className={inputClass}
-              defaultValue={post?.slug}
-              name="slug"
-              placeholder="post-url-slug"
-            />
-          </Label>
-        </div>
-        <Label label="Short Description">
-          <textarea
-            className={`${textareaClass} min-h-[110px]`}
-            defaultValue={post?.shortDescription}
-            name="shortDescription"
-            placeholder="A compact preview for cards and search results."
+      <section className={`${ui.panel} grid gap-5 p-5`}>
+        <label className={ui.label}>
+          Title
+          <input
+            className={`${ui.inputBase} w-full font-serif text-2xl`}
+            defaultValue={post?.title}
+            name="title"
             required
           />
-        </Label>
-      </FieldGroup>
+        </label>
+        <label className={ui.label}>
+          Short description
+          <textarea
+            className={`${ui.input} min-h-[88px] resize-y leading-6`}
+            defaultValue={post?.shortDescription}
+            name="shortDescription"
+            required
+          />
+          <span className={ui.hint}>
+            Shown on post cards and in search results.
+          </span>
+        </label>
+      </section>
 
-      <FieldGroup
-        description="Control whether the post appears publicly, when it appears, and how it is prioritized."
-        title="Publishing"
-      >
-        <div className="grid grid-cols-2 gap-4 max-[900px]:grid-cols-1">
-          <Label label="Status">
-            <select
-              className={inputClass}
-              defaultValue={post?.status ?? PostStatus.DRAFT}
-              name="status"
-            >
-              {Object.values(PostStatus).map((status) => (
-                <option key={status} value={status}>
-                  {status}
-                </option>
-              ))}
-            </select>
-          </Label>
-          <Label label="Published At">
-            <input
-              className={inputClass}
-              defaultValue={formatDateTimeLocal(post?.publishedAt)}
-              name="publishedAt"
-              type="datetime-local"
-            />
-            <span className="mt-2 block text-xs font-bold normal-case tracking-normal text-[#6f6962]">
-              Set a future date to schedule — the post stays hidden until then.
-            </span>
-          </Label>
-        </div>
-        <div className="grid grid-cols-3 gap-4 max-[900px]:grid-cols-1">
-          <Label label="Reading Time">
-            <input
-              className={inputClass}
-              defaultValue={post?.readingTimeMinutes ?? 3}
-              min={1}
-              name="readingTimeMinutes"
-              type="number"
-            />
-          </Label>
-          <label className="flex min-h-[54px] items-center gap-3 border border-[#8a8277] px-4 text-sm font-black uppercase tracking-[0.14em] text-[#5f594f]">
-            <input defaultChecked={post?.featured} name="featured" type="checkbox" />
-            Featured
-          </label>
-          <label className="flex min-h-[54px] items-center gap-3 border border-[#8a8277] px-4 text-sm font-black uppercase tracking-[0.14em] text-[#5f594f]">
-            <input defaultChecked={post?.pinned} name="pinned" type="checkbox" />
-            Pinned
-          </label>
-        </div>
-      </FieldGroup>
-
-      <FieldGroup
-        description="Organize the post into the blog archive, tag index, and optional series."
-        title="Taxonomy"
-      >
-        <div className="grid grid-cols-2 gap-4 max-[760px]:grid-cols-1">
-          <Label label="Category">
-            <select
-              className={inputClass}
-              defaultValue={post?.categoryId}
-              name="categoryId"
+      <section className={`${ui.panel} p-5`}>
+        <div className="grid grid-cols-2 gap-5 max-[1100px]:grid-cols-1">
+          <label className={ui.label}>
+            Text
+            <textarea
+              className={`${ui.inputBase} min-h-[560px] w-full resize-y font-mono text-[14px] leading-7`}
+              defaultValue={post?.content}
+              name="content"
+              onChange={(event) => setContent(event.target.value)}
               required
-            >
-              <option value="">Choose category</option>
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
-          </Label>
-          <Label label="Series">
-            <select
-              className={inputClass}
-              defaultValue={post?.seriesId ?? ""}
-              name="seriesId"
-            >
-              <option value="">No series</option>
-              {seriesList.map((series) => (
-                <option key={series.id} value={series.id}>
-                  {series.title}
-                </option>
-              ))}
-            </select>
-          </Label>
+            />
+            <span className={ui.hint}>
+              Start a line with # for a heading, ## for a subheading, &gt; for a
+              quote and - for a list item. Leave an empty line between
+              paragraphs.
+            </span>
+          </label>
+          <div className="grid content-start gap-2">
+            <p className={ui.label}>Preview</p>
+            <div className="max-h-[640px] min-h-[560px] overflow-y-auto border border-hairline bg-surface px-6 py-5">
+              {content.trim() ? (
+                <FormattedContent content={content} />
+              ) : (
+                <p className={ui.hint}>
+                  The post will appear here as you write.
+                </p>
+              )}
+            </div>
+          </div>
         </div>
-        <div>
-          <p className="mb-3 text-sm font-black uppercase tracking-[0.14em] text-[#5f594f]">
-            Tags
-          </p>
-          <div className="grid grid-cols-3 gap-2 max-[900px]:grid-cols-2 max-[520px]:grid-cols-1">
+      </section>
+
+      <Section title="Where it belongs">
+        <div className="grid grid-cols-2 gap-4 max-[760px]:grid-cols-1">
+          <div className="grid content-start gap-3">
+            <label className={ui.label}>
+              Category
+              <select
+                className={ui.input}
+                name="categoryId"
+                onChange={(event) => setCategory(event.target.value)}
+                required
+                value={category}
+              >
+                <option value="">Choose a category</option>
+                {categories.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.name}
+                  </option>
+                ))}
+                <option value={NEW}>+ New category…</option>
+              </select>
+            </label>
+            {category === NEW ? (
+              <label className={ui.label}>
+                New category name
+                <input
+                  autoFocus
+                  className={ui.input}
+                  name="newCategory"
+                  required
+                />
+              </label>
+            ) : null}
+          </div>
+          <div className="grid content-start gap-3">
+            <label className={ui.label}>
+              Series
+              <select
+                className={ui.input}
+                name="seriesId"
+                onChange={(event) => setSeries(event.target.value)}
+                value={series}
+              >
+                <option value="">Not part of a series</option>
+                {seriesList.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.name}
+                  </option>
+                ))}
+                <option value={NEW}>+ New series…</option>
+              </select>
+            </label>
+            {series === NEW ? (
+              <label className={ui.label}>
+                New series title
+                <input
+                  autoFocus
+                  className={ui.input}
+                  name="newSeries"
+                  required
+                />
+              </label>
+            ) : null}
+          </div>
+        </div>
+        <fieldset className="grid gap-3">
+          <legend className={`${ui.label} mb-3`}>Tags</legend>
+          <div className="flex flex-wrap gap-2">
             {tags.map((tag) => (
               <label
-                className="flex min-h-[48px] items-center gap-3 border border-[#d9cec1] px-4 text-sm font-bold text-[#5f594f]"
+                className="flex min-h-10 cursor-pointer items-center gap-2 border border-hairline px-3 text-sm text-ink has-[:checked]:border-accent has-[:checked]:bg-accent-soft"
                 key={tag.id}
               >
                 <input
+                  className="accent-[var(--color-accent)]"
                   defaultChecked={selectedTags.has(tag.id)}
                   name="tagIds"
                   type="checkbox"
@@ -238,86 +229,188 @@ export default function PostForm({
               </label>
             ))}
           </div>
+          <label className={ui.label}>
+            New tags
+            <input
+              className={ui.input}
+              name="newTags"
+              placeholder="e.g. Poetry, Mumbai"
+            />
+            <span className={ui.hint}>Separate several with commas.</span>
+          </label>
+        </fieldset>
+        <div className="flex flex-wrap gap-x-6 gap-y-3 text-sm text-ink">
+          <label className="flex items-center gap-2">
+            <input
+              className="accent-[var(--color-accent)]"
+              defaultChecked={post?.featured}
+              name="featured"
+              type="checkbox"
+            />
+            Feature on the home page
+          </label>
+          <label className="flex items-center gap-2">
+            <input
+              className="accent-[var(--color-accent)]"
+              defaultChecked={post?.pinned}
+              name="pinned"
+              type="checkbox"
+            />
+            Pin to the top of lists
+          </label>
+          <label className="flex items-center gap-2">
+            Reading time
+            <input
+              className={`${ui.inputBase} w-20 font-sans text-[15px]`}
+              defaultValue={post?.readingTimeMinutes ?? 3}
+              min={1}
+              name="readingTimeMinutes"
+              type="number"
+            />
+            minutes
+          </label>
         </div>
-      </FieldGroup>
+      </Section>
 
-      <FieldGroup
-        description="Visual and editorial framing around the main article."
-        title="Media and Notes"
-      >
+      <Section title="Cover and notes">
         <CoverImageField currentUrl={post?.coverImageUrl} />
         <div className="grid grid-cols-2 gap-4 max-[760px]:grid-cols-1">
-          <Label label="Author Note">
+          <label className={ui.label}>
+            Author note
             <textarea
-              className={textareaClass}
+              className={`${ui.input} min-h-[140px] resize-y leading-6`}
               defaultValue={post?.authorNote ?? ""}
               name="authorNote"
-              placeholder="Optional note shown around the article."
             />
-          </Label>
-          <Label label="Behind The Post">
+            <span className={ui.hint}>
+              Optional. Shown at the end of the post.
+            </span>
+          </label>
+          <label className={ui.label}>
+            Behind the post
             <textarea
-              className={textareaClass}
+              className={`${ui.input} min-h-[140px] resize-y leading-6`}
               defaultValue={post?.behindThePost ?? ""}
               name="behindThePost"
-              placeholder="Optional context, sources, or process notes."
             />
-          </Label>
+            <span className={ui.hint}>
+              Optional. Sources, context or how it was written.
+            </span>
+          </label>
         </div>
-      </FieldGroup>
+      </Section>
 
-      <FieldGroup
-        description="Write with lightweight Markdown: # headings, ## subheadings, - list items, and > quotes."
-        title="Content"
-      >
-        <Label label="Blog Content">
-          <textarea
-            className={`${textareaClass} min-h-[420px] font-mono text-[0.95rem]`}
-            defaultValue={post?.content}
-            name="content"
-            placeholder="Start writing the post..."
-            required
-          />
-        </Label>
-      </FieldGroup>
-
-      <FieldGroup
-        description="Optional metadata for search results and social previews."
-        title="SEO"
-      >
-        <div className="grid grid-cols-2 gap-4 max-[760px]:grid-cols-1">
-          <Label label="Meta Title">
-            <input
-              className={inputClass}
-              defaultValue={post?.metaTitle ?? ""}
-              name="metaTitle"
+      <details className={`${ui.panel} group p-5`}>
+        <summary className={`${ui.sectionTitle} cursor-pointer list-none`}>
+          Search and sharing <span className={ui.hint}>(optional)</span>
+        </summary>
+        <div className="mt-5 grid gap-4">
+          <div className="grid grid-cols-2 gap-4 max-[760px]:grid-cols-1">
+            <label className={ui.label}>
+              URL name
+              <input
+                className={ui.input}
+                defaultValue={post?.slug}
+                name="slug"
+                placeholder="made from the title if empty"
+              />
+            </label>
+            <label className={ui.label}>
+              Search title
+              <input
+                className={ui.input}
+                defaultValue={post?.metaTitle ?? ""}
+                name="metaTitle"
+              />
+            </label>
+          </div>
+          <label className={ui.label}>
+            Search description
+            <textarea
+              className={`${ui.input} min-h-[88px] resize-y leading-6`}
+              defaultValue={post?.metaDescription ?? ""}
+              name="metaDescription"
             />
-          </Label>
-          <Label label="OG Image URL">
+          </label>
+          <label className={ui.label}>
+            Sharing image URL
             <input
-              className={inputClass}
+              className={ui.input}
               defaultValue={post?.ogImageUrl ?? ""}
               name="ogImageUrl"
               type="url"
             />
-          </Label>
+          </label>
         </div>
-        <Label label="Meta Description">
-          <textarea
-            className={`${textareaClass} min-h-[110px]`}
-            defaultValue={post?.metaDescription ?? ""}
-            name="metaDescription"
-          />
-        </Label>
-      </FieldGroup>
+      </details>
 
-      <div className="sticky bottom-0 z-20 flex items-center justify-end gap-3 border border-[#d9cec1] bg-[#f6efe6]/95 p-4 backdrop-blur">
-        <button
-          className="cursor-pointer bg-[#191817] px-6 py-3 text-sm font-black uppercase tracking-[0.14em] text-[#fffdf9] transition hover:bg-[#717a51]"
-          type="submit"
-        >
-          {mode === "create" ? "Create Post" : "Save Post"}
-        </button>
+      <div className="sticky bottom-0 z-20 grid gap-3 border border-hairline bg-paper/95 p-4 backdrop-blur">
+        {/* Errors sit here, next to the buttons, so they are seen after a click. */}
+        {state.error && !isPending ? (
+          <p role="alert" className={ui.errorBox}>
+            {state.error}
+          </p>
+        ) : null}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className={ui.meta}>{statusNote}</p>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {/* Listed first, so pressing Enter in a field saves a draft. */}
+            <button
+              className={ui.quietButton}
+              disabled={isPending}
+              name="intent"
+              type="submit"
+              value="draft"
+            >
+              {isLive ? "Unpublish to drafts" : "Save draft"}
+            </button>
+            {scheduling ? (
+              <>
+                <input
+                  aria-label="Publish on"
+                  autoFocus
+                  className={`${ui.inputBase} font-sans text-[15px]`}
+                  defaultValue={scheduledAt ? toLocalInput(scheduledAt) : ""}
+                  name="scheduledFor"
+                  type="datetime-local"
+                />
+                <button
+                  className={ui.secondaryButton}
+                  disabled={isPending}
+                  name="intent"
+                  type="submit"
+                  value="schedule"
+                >
+                  Schedule
+                </button>
+                <button
+                  className={ui.quietButton}
+                  onClick={() => setScheduling(false)}
+                  type="button"
+                >
+                  Cancel
+                </button>
+              </>
+            ) : (
+              <button
+                className={ui.secondaryButton}
+                onClick={() => setScheduling(true)}
+                type="button"
+              >
+                {scheduledAt ? "Change schedule…" : "Schedule…"}
+              </button>
+            )}
+            <button
+              className={ui.primaryButton}
+              disabled={isPending}
+              name="intent"
+              type="submit"
+              value="publish"
+            >
+              {isPending ? "Saving…" : isLive ? "Save changes" : "Publish now"}
+            </button>
+          </div>
+        </div>
       </div>
     </form>
   );

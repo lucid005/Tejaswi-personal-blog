@@ -1,8 +1,10 @@
-import { notFound } from "next/navigation";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import PostForm from "@/components/admin/PostForm";
+import * as ui from "@/components/admin/ui";
+import { postState } from "@/lib/post-visibility";
+import { formatPostDate } from "@/lib/posts";
 import { prisma } from "@/lib/prisma";
-import { updatePostAction } from "../../actions";
 
 export default async function EditPostPage({
   params,
@@ -11,14 +13,7 @@ export default async function EditPostPage({
 }) {
   const { id } = await params;
   const [post, categories, tags, seriesList] = await Promise.all([
-    prisma.post.findUnique({
-      where: {
-        id,
-      },
-      include: {
-        tags: true,
-      },
-    }),
+    prisma.post.findUnique({ where: { id }, include: { tags: true } }),
     prisma.category.findMany({ orderBy: { name: "asc" } }),
     prisma.tag.findMany({ orderBy: { name: "asc" } }),
     prisma.series.findMany({ orderBy: { title: "asc" } }),
@@ -28,32 +23,38 @@ export default async function EditPostPage({
     notFound();
   }
 
+  const state = postState(post);
+  const statusNote = {
+    draft: "Draft, only you can see it",
+    scheduled: `Scheduled for ${formatPostDate(post.publishedAt)}`,
+    published: `Published ${formatPostDate(post.publishedAt)}`,
+    archived: "Archived, hidden from readers",
+  }[state];
+
   return (
     <section>
-      <Link
-        className="text-sm font-black uppercase tracking-[0.14em] text-[#717a51] hover:text-[#191817]"
-        href="/admin/posts"
-      >
-        Back to posts
-      </Link>
-      <div className="mt-6">
-        <p className="text-xs font-black uppercase tracking-[0.22em] text-[#717a51]">
-          Edit Post
-        </p>
-        <h1 className="mt-3 font-fraunces text-[clamp(2.8rem,7vw,6.6rem)] font-medium leading-none tracking-normal">
-          {post.title}
-        </h1>
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <Link className={`${ui.meta} hover:text-ink`} href="/admin/posts">
+          ← All posts
+        </Link>
+        {state === "published" ? (
+          <Link
+            className={`${ui.meta} hover:text-ink`}
+            href={`/blog/${post.slug}`}
+          >
+            View on site ↗
+          </Link>
+        ) : null}
       </div>
-      <div className="mt-10">
-        <PostForm
-          action={updatePostAction}
-          categories={categories}
-          mode="edit"
-          post={post}
-          seriesList={seriesList}
-          tags={tags}
-        />
-      </div>
+      <h1 className={`${ui.pageTitle} mb-8`}>Edit post</h1>
+      <PostForm
+        categories={categories}
+        isLive={state === "published"}
+        post={post}
+        seriesList={seriesList.map((s) => ({ id: s.id, name: s.title }))}
+        statusNote={statusNote}
+        tags={tags}
+      />
     </section>
   );
 }

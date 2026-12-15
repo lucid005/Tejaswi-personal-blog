@@ -1,4 +1,6 @@
 import Link from "next/link";
+import ConfirmButton from "@/components/admin/ConfirmButton";
+import * as ui from "@/components/admin/ui";
 import { CommentStatus } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
@@ -42,33 +44,32 @@ export default async function AdminCommentsPage() {
 
   return (
     <section>
-      <p className="text-xs font-black uppercase tracking-[0.22em] text-[#717a51]">
-        Comments
-      </p>
-      <h1 className="mt-3 font-fraunces text-[clamp(2.8rem,7vw,6.6rem)] font-medium leading-none tracking-normal">
-        Discussion
-      </h1>
-      <p className="mt-4 text-sm font-black uppercase tracking-[0.14em] text-[#717a51]">
+      <h1 className={ui.pageTitle}>Comments</h1>
+      <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.14em] text-accent">
         {pendingCount === 0
           ? "Nothing waiting for you"
           : `${pendingCount} awaiting your approval`}
       </p>
 
-      <div className="mt-10 divide-y divide-[#d9cec1] border border-[#d9cec1] bg-[#fffaf2]">
+      <div className="mt-8 divide-y divide-hairline border-y border-hairline">
         {comments.map((comment) => (
-          <article className="p-5" key={comment.id}>
+          <article
+            className={`py-6 ${comment.status === CommentStatus.PENDING ? "border-l-2 border-l-accent pl-4" : ""}`}
+            key={comment.id}
+          >
             <div className="flex items-start justify-between gap-5 max-[720px]:grid">
               <div>
-                <p className="text-xs font-black uppercase tracking-[0.16em] text-[#717a51]">
-                  {comment.user.role.toLowerCase()} / {comment.status.toLowerCase()}
+                <p className={ui.meta}>
+                  {comment.user.role.toLowerCase()} /{" "}
+                  {comment.status.toLowerCase()}
                 </p>
-                <h2 className="mt-2 font-fraunces text-3xl font-medium">
+                <h2 className="mt-2 font-serif text-2xl leading-tight text-ink">
                   {comment.user.name || comment.user.email}
                 </h2>
-                <p className="mt-1 text-sm font-semibold text-[#6f6962]">
+                <p className="mt-1 text-sm text-muted">
                   On{" "}
                   <Link
-                    className="text-[#4f5740] underline"
+                    className="text-accent underline underline-offset-4 hover:text-ink"
                     href={`/blog/${comment.post.slug}`}
                   >
                     {comment.post.title}
@@ -79,16 +80,17 @@ export default async function AdminCommentsPage() {
                 {comment.status !== CommentStatus.APPROVED ? (
                   <form action={setCommentStatusAction}>
                     <input name="commentId" type="hidden" value={comment.id} />
-                    <input name="slug" type="hidden" value={comment.post.slug} />
+                    <input
+                      name="slug"
+                      type="hidden"
+                      value={comment.post.slug}
+                    />
                     <input
                       name="status"
                       type="hidden"
                       value={CommentStatus.APPROVED}
                     />
-                    <button
-                      className="cursor-pointer border border-[#4f5740] px-4 py-2 text-xs font-black uppercase tracking-[0.14em] text-[#4f5740] transition hover:bg-[#4f5740] hover:text-[#fffdf9]"
-                      type="submit"
-                    >
+                    <button className={ui.primaryButton} type="submit">
                       Approve
                     </button>
                   </form>
@@ -97,32 +99,34 @@ export default async function AdminCommentsPage() {
                 {comment.status !== CommentStatus.HIDDEN ? (
                   <form action={setCommentStatusAction}>
                     <input name="commentId" type="hidden" value={comment.id} />
-                    <input name="slug" type="hidden" value={comment.post.slug} />
+                    <input
+                      name="slug"
+                      type="hidden"
+                      value={comment.post.slug}
+                    />
                     <input
                       name="status"
                       type="hidden"
                       value={CommentStatus.HIDDEN}
                     />
-                    <button
-                      className="cursor-pointer border border-[#8a8277] px-4 py-2 text-xs font-black uppercase tracking-[0.14em] text-[#5f594f] transition hover:bg-[#5f594f] hover:text-[#fffdf9]"
-                      type="submit"
-                    >
+                    <button className={ui.quietButton} type="submit">
                       Hide
                     </button>
                   </form>
                 ) : (
                   <form action={setCommentStatusAction}>
                     <input name="commentId" type="hidden" value={comment.id} />
-                    <input name="slug" type="hidden" value={comment.post.slug} />
+                    <input
+                      name="slug"
+                      type="hidden"
+                      value={comment.post.slug}
+                    />
                     <input
                       name="status"
                       type="hidden"
                       value={CommentStatus.PENDING}
                     />
-                    <button
-                      className="cursor-pointer border border-[#8a8277] px-4 py-2 text-xs font-black uppercase tracking-[0.14em] text-[#5f594f] transition hover:bg-[#5f594f] hover:text-[#fffdf9]"
-                      type="submit"
-                    >
+                    <button className={ui.quietButton} type="submit">
                       Return to queue
                     </button>
                   </form>
@@ -131,43 +135,51 @@ export default async function AdminCommentsPage() {
                 <form action={deleteAdminCommentAction}>
                   <input name="commentId" type="hidden" value={comment.id} />
                   <input name="slug" type="hidden" value={comment.post.slug} />
-                  <button
-                    className="cursor-pointer border border-[#b95742] px-4 py-2 text-xs font-black uppercase tracking-[0.14em] text-[#82331f] transition hover:bg-[#82331f] hover:text-[#fffdf9]"
-                    type="submit"
+                  <ConfirmButton
+                    className={ui.dangerButton}
+                    message="Delete this comment and its replies for good? To just take it off the post, use Hide instead."
                   >
                     Delete
-                  </button>
+                  </ConfirmButton>
                 </form>
               </div>
             </div>
 
             {comment.parent ? (
-              <p className="mt-4 border-l-4 border-[#d9cec1] pl-4 text-sm font-semibold leading-6 text-[#6f6962]">
+              <p className="mt-4 border-l-2 border-hairline pl-4 text-sm leading-6 text-muted">
                 Replying to: {comment.parent.content}
               </p>
             ) : null}
 
-            <p className="mt-4 whitespace-pre-wrap text-base font-semibold leading-7 text-[#2f2c29]">
+            <p className="mt-4 max-w-[70ch] whitespace-pre-wrap text-base leading-7 text-ink">
               {comment.content}
             </p>
 
-            <form action={replyAsAdminAction} className="mt-5 grid gap-3">
-              <input name="parentId" type="hidden" value={comment.id} />
-              <input name="postId" type="hidden" value={comment.post.id} />
-              <input name="slug" type="hidden" value={comment.post.slug} />
-              <textarea
-                className="min-h-[96px] resize-y border border-[#8a8277] bg-transparent px-4 py-3 text-sm font-semibold leading-6 outline-none focus:border-[#717a51]"
-                name="content"
-                placeholder="Reply as admin"
-                required
-              />
-              <button
-                className="justify-self-start bg-[#191817] px-4 py-2 text-xs font-black uppercase tracking-[0.14em] text-[#fffdf9] transition hover:bg-[#717a51]"
-                type="submit"
-              >
+            <details className="mt-4">
+              <summary className={`${ui.meta} cursor-pointer hover:text-ink`}>
                 Reply
-              </button>
-            </form>
+              </summary>
+              <form
+                action={replyAsAdminAction}
+                className="mt-3 grid max-w-2xl gap-3"
+              >
+                <input name="parentId" type="hidden" value={comment.id} />
+                <input name="postId" type="hidden" value={comment.post.id} />
+                <input name="slug" type="hidden" value={comment.post.slug} />
+                <textarea
+                  aria-label="Your reply"
+                  className={`${ui.input} min-h-[96px] resize-y leading-6`}
+                  name="content"
+                  required
+                />
+                <button
+                  className={`${ui.primaryButton} justify-self-start`}
+                  type="submit"
+                >
+                  Post reply
+                </button>
+              </form>
+            </details>
           </article>
         ))}
       </div>

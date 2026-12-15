@@ -1,106 +1,184 @@
 import Link from "next/link";
-import { PostStatus } from "@/generated/prisma/client";
-import { prisma } from "@/lib/prisma";
+import * as ui from "@/components/admin/ui";
+import { CommentStatus, PostStatus } from "@/generated/prisma/client";
 import { formatPostDate } from "@/lib/posts";
+import { prisma } from "@/lib/prisma";
+
+function Panel({
+  children,
+  count,
+  href,
+  linkLabel,
+  title,
+}: {
+  children: React.ReactNode;
+  count: number;
+  href: string;
+  linkLabel: string;
+  title: string;
+}) {
+  return (
+    <section className={`${ui.panel} grid content-start gap-4 p-5`}>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className={ui.sectionTitle}>
+          {title} <span className="text-subtle">{count}</span>
+        </h2>
+        <Link href={href} className={`${ui.meta} hover:text-ink`}>
+          {linkLabel} →
+        </Link>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+const row =
+  "grid gap-1 border-t border-hairline pt-3 first:border-t-0 first:pt-0";
 
 export default async function AdminDashboardPage() {
-  const [postCount, draftCount, publishedCount, subscriberCount, recentPosts] =
+  const now = new Date();
+  const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+
+  const [waiting, waitingCount, drafts, draftCount, scheduled, newSubscribers] =
     await Promise.all([
-      prisma.post.count(),
-      prisma.post.count({ where: { status: PostStatus.DRAFT } }),
-      prisma.post.count({ where: { status: PostStatus.PUBLISHED } }),
-      prisma.newsletterSubscriber.count(),
+      prisma.comment.findMany({
+        where: { status: CommentStatus.PENDING },
+        include: {
+          post: { select: { title: true } },
+          user: { select: { name: true, email: true } },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 3,
+      }),
+      prisma.comment.count({ where: { status: CommentStatus.PENDING } }),
       prisma.post.findMany({
-        include: { category: true },
+        where: { status: PostStatus.DRAFT },
+        select: { id: true, title: true, updatedAt: true },
         orderBy: { updatedAt: "desc" },
-        take: 6,
+        take: 4,
+      }),
+      prisma.post.count({ where: { status: PostStatus.DRAFT } }),
+      prisma.post.findMany({
+        where: { status: PostStatus.PUBLISHED, publishedAt: { gt: now } },
+        select: { id: true, title: true, publishedAt: true },
+        orderBy: { publishedAt: "asc" },
+      }),
+      prisma.newsletterSubscriber.count({
+        where: { createdAt: { gte: monthAgo } },
       }),
     ]);
 
-  const stats = [
-    { label: "All posts", value: postCount },
-    { label: "Published", value: publishedCount },
-    { label: "Drafts", value: draftCount },
-    { label: "Subscribers", value: subscriberCount },
-  ];
+  const nothingToDo = waitingCount + draftCount + scheduled.length === 0;
 
   return (
     <section>
-      <div className="flex items-baseline justify-between gap-4 max-[640px]:flex-col max-[640px]:items-start">
+      <div className="flex items-end justify-between gap-4 max-[640px]:flex-col max-[640px]:items-start">
         <div>
-          <p className="font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.16em] text-[var(--color-accent)]">
-            Overview
+          <h1 className={ui.pageTitle}>Overview</h1>
+          <p className={`${ui.hint} mt-3`}>
+            {nothingToDo
+              ? "All caught up. Nothing is waiting for you."
+              : "What needs your attention, newest first."}
           </p>
-          <h1 className="mt-3 font-[family-name:var(--font-newsreader)] text-[clamp(2.2rem,4vw,3.4rem)] font-normal leading-none tracking-[-0.015em] text-[var(--color-ink)]">
-            Content desk
-          </h1>
         </div>
-        <Link
-          href="/admin/posts/new"
-          className="grid h-11 place-items-center bg-[var(--color-ink)] px-5 font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--color-paper)] transition hover:bg-[var(--color-accent)]"
-        >
+        <Link href="/admin/posts/new" className={ui.primaryButton}>
           New post
         </Link>
       </div>
 
-      <div className="mt-10 grid grid-cols-4 gap-3 max-[900px]:grid-cols-2 max-[520px]:grid-cols-1">
-        {stats.map((stat) => (
-          <article
-            key={stat.label}
-            className="border border-[var(--color-hairline)] bg-[var(--color-surface)] p-5"
-          >
-            <p className="font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--color-subtle)]">
-              {stat.label}
-            </p>
-            <p className="mt-4 font-[family-name:var(--font-newsreader)] text-[clamp(2rem,4vw,2.8rem)] font-normal leading-none tracking-[-0.01em] text-[var(--color-ink)]">
-              {stat.value}
-            </p>
-          </article>
-        ))}
-      </div>
+      <div className="mt-8 grid grid-cols-2 gap-4 max-[1000px]:grid-cols-1">
+        <Panel
+          count={waitingCount}
+          href="/admin/comments"
+          linkLabel="Review"
+          title="Comments waiting"
+        >
+          {waiting.length === 0 ? (
+            <p className={ui.hint}>No comments are waiting for approval.</p>
+          ) : (
+            <ul className="grid gap-3">
+              {waiting.map((comment) => (
+                <li key={comment.id} className={row}>
+                  <p className="line-clamp-2 text-[15px] leading-6 text-ink">
+                    {comment.content}
+                  </p>
+                  <p className="text-sm text-muted">
+                    {comment.user.name || comment.user.email} on{" "}
+                    {comment.post.title}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
 
-      <section className="mt-12">
-        <div className="mb-4 flex items-baseline justify-between">
-          <h2 className="font-[family-name:var(--font-newsreader)] text-[clamp(1.6rem,2.5vw,2rem)] font-normal leading-none tracking-[-0.01em] text-[var(--color-ink)]">
-            Recent posts
-          </h2>
-          <Link
-            href="/admin/posts"
-            className="font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted)] transition hover:text-[var(--color-ink)]"
-          >
-            Manage all →
-          </Link>
-        </div>
-        <div className="border border-[var(--color-hairline)]">
-          {recentPosts.map((post) => (
-            <article
-              key={post.id}
-              className="grid grid-cols-[1fr_auto] gap-4 border-b border-[var(--color-hairline)] px-5 py-4 last:border-b-0 max-[640px]:grid-cols-1"
-            >
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-baseline gap-x-3 font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--color-subtle)]">
-                  <span className="text-[var(--color-accent)]">
-                    {post.status.toLowerCase()}
-                  </span>
-                  <span className="text-[var(--color-hairline)]">/</span>
-                  <span>{post.category.name}</span>
-                  <span className="text-[var(--color-hairline)]">/</span>
-                  <span>Updated {formatPostDate(post.updatedAt)}</span>
-                </div>
-                <p className="mt-2 font-[family-name:var(--font-newsreader)] text-xl leading-tight text-[var(--color-ink)]">
-                  {post.title}
-                </p>
-              </div>
-              <Link
-                href={`/admin/posts/${post.id}/edit`}
-                className="self-center border border-[var(--color-ink)] px-4 py-2 font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--color-ink)] transition hover:bg-[var(--color-ink)] hover:text-[var(--color-paper)]"
-              >
-                Edit
-              </Link>
-            </article>
-          ))}
-        </div>
-      </section>
+        <Panel
+          count={draftCount}
+          href="/admin/posts?show=draft"
+          linkLabel="All drafts"
+          title="Drafts"
+        >
+          {drafts.length === 0 ? (
+            <p className={ui.hint}>No unfinished drafts.</p>
+          ) : (
+            <ul className="grid gap-3">
+              {drafts.map((post) => (
+                <li key={post.id} className={row}>
+                  <Link
+                    href={`/admin/posts/${post.id}/edit`}
+                    className="font-serif text-xl leading-tight text-ink hover:text-accent"
+                  >
+                    {post.title}
+                  </Link>
+                  <p className="text-sm text-muted">
+                    Last edited {formatPostDate(post.updatedAt)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+
+        <Panel
+          count={scheduled.length}
+          href="/admin/posts?show=scheduled"
+          linkLabel="All scheduled"
+          title="Coming up"
+        >
+          {scheduled.length === 0 ? (
+            <p className={ui.hint}>Nothing is scheduled.</p>
+          ) : (
+            <ul className="grid gap-3">
+              {scheduled.map((post) => (
+                <li key={post.id} className={row}>
+                  <Link
+                    href={`/admin/posts/${post.id}/edit`}
+                    className="font-serif text-xl leading-tight text-ink hover:text-accent"
+                  >
+                    {post.title}
+                  </Link>
+                  <p className="text-sm text-muted">
+                    Goes live {formatPostDate(post.publishedAt)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+
+        <Panel
+          count={newSubscribers}
+          href="/admin/subscribers"
+          linkLabel="See all"
+          title="New subscribers"
+        >
+          <p className={ui.hint}>
+            {newSubscribers === 0
+              ? "No new sign-ups in the last 30 days."
+              : `${newSubscribers === 1 ? "1 person" : `${newSubscribers} people`} signed up in the last 30 days.`}
+          </p>
+        </Panel>
+      </div>
     </section>
   );
 }

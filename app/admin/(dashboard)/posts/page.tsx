@@ -1,99 +1,180 @@
 import Link from "next/link";
+import ConfirmButton from "@/components/admin/ConfirmButton";
+import * as ui from "@/components/admin/ui";
+import { PostStatus } from "@/generated/prisma/client";
+import { postState, type PostState } from "@/lib/post-visibility";
 import { formatPostDate } from "@/lib/posts";
 import { prisma } from "@/lib/prisma";
-import { deletePostAction } from "./actions";
+import { deletePostAction, setPostStatusAction } from "./actions";
 
-export default async function AdminPostsPage() {
-  const posts = await prisma.post.findMany({
-    include: {
-      category: true,
-      series: true,
-      tags: { include: { tag: true } },
-    },
-    orderBy: { updatedAt: "desc" },
-  });
+const tabs: { key: PostState | "all"; label: string }[] = [
+  { key: "all", label: "All" },
+  { key: "draft", label: "Drafts" },
+  { key: "scheduled", label: "Scheduled" },
+  { key: "published", label: "Published" },
+  { key: "archived", label: "Archived" },
+];
+
+const stateLabel: Record<PostState, string> = {
+  draft: "Draft",
+  scheduled: "Scheduled",
+  published: "Published",
+  archived: "Archived",
+};
+
+export default async function AdminPostsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ show?: string }>;
+}) {
+  const { show } = await searchParams;
+  const current = tabs.find((tab) => tab.key === show)?.key ?? "all";
+
+  // ponytail: loads every post and filters here; fine for one author's blog,
+  // move the filter into the query if the library reaches thousands.
+  const posts = (
+    await prisma.post.findMany({
+      include: { category: true, series: true },
+      orderBy: { updatedAt: "desc" },
+    })
+  ).map((post) => ({ ...post, state: postState(post) }));
+
+  const shown =
+    current === "all" ? posts : posts.filter((p) => p.state === current);
 
   return (
     <section>
-      <div className="flex items-baseline justify-between gap-4 max-[640px]:flex-col max-[640px]:items-start">
-        <div>
-          <p className="font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.16em] text-[var(--color-accent)]">
-            Posts
-          </p>
-          <h1 className="mt-3 font-[family-name:var(--font-newsreader)] text-[clamp(2.2rem,4vw,3.4rem)] font-normal leading-none tracking-[-0.015em] text-[var(--color-ink)]">
-            Library
-          </h1>
-        </div>
-        <Link
-          href="/admin/posts/new"
-          className="grid h-11 place-items-center bg-[var(--color-ink)] px-5 font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--color-paper)] transition hover:bg-[var(--color-accent)]"
-        >
+      <div className="flex items-end justify-between gap-4 max-[640px]:flex-col max-[640px]:items-start">
+        <h1 className={ui.pageTitle}>Posts</h1>
+        <Link href="/admin/posts/new" className={ui.primaryButton}>
           New post
         </Link>
       </div>
 
-      <div className="mt-10 border border-[var(--color-hairline)]">
-        {posts.length === 0 ? (
-          <div className="py-16 text-center">
-            <p className="font-[family-name:var(--font-newsreader)] text-2xl text-[var(--color-ink)]">
-              No posts yet
-            </p>
-            <p className="mt-3 text-sm text-[var(--color-muted)]">
-              Create the first post to start the library.
-            </p>
-          </div>
-        ) : (
-          posts.map((post) => (
-            <article
+      <nav
+        aria-label="Filter posts"
+        className="mt-8 flex flex-wrap gap-1 border-b border-hairline"
+      >
+        {tabs.map((tab) => {
+          const count =
+            tab.key === "all"
+              ? posts.length
+              : posts.filter((p) => p.state === tab.key).length;
+          const active = tab.key === current;
+          return (
+            <Link
+              key={tab.key}
+              aria-current={active ? "page" : undefined}
+              href={
+                tab.key === "all"
+                  ? "/admin/posts"
+                  : `/admin/posts?show=${tab.key}`
+              }
+              className={`-mb-px border-b-2 px-3 py-2 text-sm transition ${
+                active
+                  ? "border-accent text-ink"
+                  : "border-transparent text-muted hover:text-ink"
+              }`}
+            >
+              {tab.label} <span className="text-subtle">{count}</span>
+            </Link>
+          );
+        })}
+      </nav>
+
+      {shown.length === 0 ? (
+        <div className="py-16 text-center">
+          <p className="font-serif text-2xl text-ink">Nothing here</p>
+          <p className={`${ui.hint} mt-2`}>
+            {current === "all"
+              ? "Write the first post to start the library."
+              : "No posts in this group yet."}
+          </p>
+        </div>
+      ) : (
+        <ul className="divide-y divide-hairline">
+          {shown.map((post) => (
+            <li
               key={post.id}
-              className="grid grid-cols-[1fr_auto] gap-6 border-b border-[var(--color-hairline)] p-5 last:border-b-0 max-[640px]:grid-cols-1"
+              className="grid grid-cols-[1fr_auto] gap-6 py-5 max-[720px]:grid-cols-1"
             >
               <div className="min-w-0">
-                <div className="flex flex-wrap items-baseline gap-x-3 font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--color-subtle)]">
-                  <span className="text-[var(--color-accent)]">
-                    {post.status.toLowerCase()}
+                <p className={ui.meta}>
+                  <span
+                    className={
+                      post.state === "published" ? "text-accent" : "text-ink"
+                    }
+                  >
+                    {stateLabel[post.state]}
+                    {post.state === "scheduled"
+                      ? ` for ${formatPostDate(post.publishedAt)}`
+                      : ""}
+                    {post.state === "published"
+                      ? ` ${formatPostDate(post.publishedAt)}`
+                      : ""}
                   </span>
-                  <span className="text-[var(--color-hairline)]">/</span>
-                  <span>{post.category.name}</span>
-                  {post.series ? (
-                    <>
-                      <span className="text-[var(--color-hairline)]">/</span>
-                      <span>{post.series.title}</span>
-                    </>
-                  ) : null}
-                </div>
-                <h2 className="mt-3 font-[family-name:var(--font-newsreader)] text-[clamp(1.5rem,2.2vw,1.9rem)] font-normal leading-tight tracking-[-0.01em] text-[var(--color-ink)]">
-                  {post.title}
-                </h2>
-                <p className="mt-2 max-w-[64ch] text-[15px] leading-6 text-[var(--color-muted)]">
-                  {post.shortDescription}
+                  {"  /  "}
+                  {post.category.name}
+                  {post.series ? `  /  ${post.series.title}` : ""}
                 </p>
-                <p className="mt-3 font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--color-subtle)]">
-                  Posted {formatPostDate(post.publishedAt)} / Updated{" "}
-                  {formatPostDate(post.updatedAt)}
-                </p>
-              </div>
-              <div className="flex items-start gap-2">
                 <Link
                   href={`/admin/posts/${post.id}/edit`}
-                  className="border border-[var(--color-ink)] px-4 py-2 font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--color-ink)] transition hover:bg-[var(--color-ink)] hover:text-[var(--color-paper)]"
+                  className="mt-2 block font-serif text-[1.6rem] leading-tight text-ink hover:text-accent"
+                >
+                  {post.title}
+                </Link>
+                <p className="mt-1 line-clamp-2 max-w-[64ch] text-[15px] leading-6 text-muted">
+                  {post.shortDescription}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-start gap-2">
+                <Link
+                  href={`/admin/posts/${post.id}/edit`}
+                  className={ui.secondaryButton}
                 >
                   Edit
                 </Link>
+                {post.state === "published" ? (
+                  <Link href={`/blog/${post.slug}`} className={ui.quietButton}>
+                    View ↗
+                  </Link>
+                ) : null}
+                <form action={setPostStatusAction}>
+                  <input name="id" type="hidden" value={post.id} />
+                  {post.state === "archived" ? (
+                    <button
+                      className={ui.quietButton}
+                      name="status"
+                      type="submit"
+                      value={PostStatus.DRAFT}
+                    >
+                      Restore to drafts
+                    </button>
+                  ) : (
+                    <button
+                      className={ui.quietButton}
+                      name="status"
+                      type="submit"
+                      value={PostStatus.ARCHIVED}
+                    >
+                      Archive
+                    </button>
+                  )}
+                </form>
                 <form action={deletePostAction}>
                   <input name="id" type="hidden" value={post.id} />
-                  <button
-                    type="submit"
-                    className="cursor-pointer border border-[var(--color-danger)] px-4 py-2 font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--color-danger)] transition hover:bg-[var(--color-danger)] hover:text-[var(--color-paper)]"
+                  <ConfirmButton
+                    className={ui.dangerButton}
+                    message={`Delete "${post.title}" for good? Its comments and reactions go too. This cannot be undone. To just hide it, use Archive instead.`}
                   >
                     Delete
-                  </button>
+                  </ConfirmButton>
                 </form>
               </div>
-            </article>
-          ))
-        )}
-      </div>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

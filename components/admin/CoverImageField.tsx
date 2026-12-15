@@ -2,13 +2,11 @@
 
 import Image from "next/image";
 import { ChangeEvent, useEffect, useState } from "react";
+import * as ui from "@/components/admin/ui";
 
 type CoverImageFieldProps = {
   currentUrl?: string | null;
 };
-
-const inputClass =
-  "min-h-[54px] border border-[#8a8277] bg-transparent px-4 text-base font-semibold normal-case tracking-normal text-[#191817] outline-none placeholder:text-[#6f6962] focus:border-[#717a51] focus:shadow-[0_0_0_3px_rgba(113,122,81,0.16)]";
 
 export default function CoverImageField({ currentUrl }: CoverImageFieldProps) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -35,20 +33,20 @@ export default function CoverImageField({ currentUrl }: CoverImageFieldProps) {
 
   return (
     <div className="grid gap-4">
-      <label className="grid gap-2 text-sm font-black uppercase tracking-[0.14em] text-[#5f594f]">
-        Upload Cover Image
+      <label className={ui.label}>
+        Upload a cover image
         <input
           accept="image/jpeg,image/png,image/webp"
-          className={`${inputClass} py-3`}
+          className={ui.input}
           name="coverImageFile"
           onChange={handleFileChange}
           type="file"
         />
       </label>
-      <label className="grid gap-2 text-sm font-black uppercase tracking-[0.14em] text-[#5f594f]">
-        Cover Image URL
+      <label className={ui.label}>
+        Or paste an image URL
         <input
-          className={inputClass}
+          className={ui.input}
           defaultValue={currentUrl ?? ""}
           name="coverImageUrl"
           placeholder="https://..."
@@ -56,7 +54,7 @@ export default function CoverImageField({ currentUrl }: CoverImageFieldProps) {
         />
       </label>
       {visiblePreview ? (
-        <div className="overflow-hidden border border-[#d9cec1] bg-[#ede1d3]">
+        <div className="max-w-xl overflow-hidden border border-hairline bg-surface">
           <Image
             alt=""
             className="aspect-[1.8] h-auto w-full object-cover"
@@ -67,14 +65,13 @@ export default function CoverImageField({ currentUrl }: CoverImageFieldProps) {
           />
         </div>
       ) : (
-        <div className="grid min-h-[180px] place-items-center border border-dashed border-[#b9ad9e] text-sm font-black uppercase tracking-[0.14em] text-[#8d867c]">
+        <div
+          className={`grid min-h-[140px] max-w-xl place-items-center border border-dashed border-hairline ${ui.meta}`}
+        >
           No cover selected
         </div>
       )}
-      <p className="text-sm font-semibold leading-6 text-[#6f6962]">
-        Upload JPG, PNG, or WebP up to 5MB. A manual URL still works as a
-        fallback.
-      </p>
+      <p className={ui.hint}>JPG, PNG or WebP, up to 5MB.</p>
     </div>
   );
 }

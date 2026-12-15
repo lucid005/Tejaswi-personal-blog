@@ -16,3 +16,15 @@ export const publishedPostWhere = () =>
       lte: new Date(),
     },
   }) satisfies Prisma.PostWhereInput;
+
+export type PostState = "draft" | "scheduled" | "published" | "archived";
+
+/** Where a post stands for the author, using the same rule as above. */
+export function postState(post: {
+  status: PostStatus;
+  publishedAt: Date | null;
+}): PostState {
+  if (post.status === PostStatus.ARCHIVED) return "archived";
+  if (post.status === PostStatus.DRAFT || !post.publishedAt) return "draft";
+  return post.publishedAt > new Date() ? "scheduled" : "published";
+}

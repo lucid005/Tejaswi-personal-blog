@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { UserRole } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -65,10 +65,21 @@ export async function getCurrentAdmin() {
 }
 
 export async function requireAdmin() {
-  const admin = await getCurrentAdmin();
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  // One sign-in page for everyone: the studio sends you there and back.
+  if (!user) {
+    redirect("/login?next=/admin");
+  }
+
+  // A signed-in reader gets a plain 404, not a hint that a studio exists.
+  const admin = await syncAdminProfile(user);
 
   if (!admin) {
-    redirect("/admin/login");
+    notFound();
   }
 
   return admin;
