@@ -20,25 +20,25 @@ export default async function AdminShell({ children }: AdminShellProps) {
           <div className="flex items-baseline gap-4">
             <Link
               href="/admin"
-              className="font-[family-name:var(--font-newsreader)] text-2xl leading-none text-[var(--color-ink)]"
+              className="font-display text-2xl leading-none text-[var(--color-ink)]"
             >
               Tejaswi<span className="text-[var(--color-accent)]">.</span>
             </Link>
-            <span className="font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.18em] text-[var(--color-subtle)]">
+            <span className="font-sans text-[11px] uppercase tracking-[0.18em] text-[var(--color-subtle)]">
               Studio
             </span>
           </div>
           <div className="flex items-center gap-4">
             <Link
               href="/"
-              className="hidden font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted)] transition hover:text-[var(--color-ink)] min-[520px]:inline"
+              className="hidden font-sans text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted)] transition hover:text-[var(--color-ink)] min-[520px]:inline"
             >
               View site ↗
             </Link>
             <form action={navLogoutAction}>
               <button
                 type="submit"
-                className="cursor-pointer border border-[var(--color-ink)] px-3 py-2 font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--color-ink)] transition hover:bg-[var(--color-ink)] hover:text-[var(--color-paper)]"
+                className="cursor-pointer border border-[var(--color-ink)] px-3 py-2 font-sans text-[11px] uppercase tracking-[0.14em] text-[var(--color-ink)] transition hover:bg-[var(--color-ink)] hover:text-[var(--color-paper)]"
               >
                 Sign out
               </button>

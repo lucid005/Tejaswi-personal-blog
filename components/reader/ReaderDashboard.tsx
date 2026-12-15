@@ -65,11 +65,11 @@ function Column({
   items: { key: string; href: string; title: string; body: string; meta: string }[];
 }) {
   return (
-    <section className="border border-[var(--color-hairline)] bg-[var(--color-paper)] p-6">
-      <p className="font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.16em] text-[var(--color-accent)]">
+    <section className="rounded-media bg-[var(--color-surface)] p-6">
+      <p className="font-sans text-[11px] uppercase tracking-[0.16em] text-[var(--color-accent)]">
         {eyebrow}
       </p>
-      <h2 className="mt-3 font-[family-name:var(--font-newsreader)] text-[clamp(1.6rem,2.4vw,2rem)] font-normal leading-[1.1] tracking-[-0.01em] text-[var(--color-ink)]">
+      <h2 className="mt-3 font-display text-[clamp(1.6rem,2.4vw,2rem)] font-normal leading-[1.1] tracking-[-0.01em] text-[var(--color-ink)]">
         {title}
       </h2>
       <div className="mt-5">
@@ -82,14 +82,14 @@ function Column({
               >
                 <Link
                   href={item.href}
-                  className="font-[family-name:var(--font-newsreader)] text-xl leading-tight text-[var(--color-ink)] transition hover:text-[var(--color-accent)]"
+                  className="font-display text-xl leading-tight text-[var(--color-ink)] transition hover:text-[var(--color-accent)]"
                 >
                   {item.title}
                 </Link>
                 <p className="mt-2 line-clamp-2 text-sm leading-6 text-[var(--color-muted)]">
                   {item.body}
                 </p>
-                <p className="mt-2 font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--color-subtle)]">
+                <p className="mt-2 font-sans text-[11px] uppercase tracking-[0.14em] text-[var(--color-subtle)]">
                   {item.meta}
                 </p>
               </li>
@@ -125,7 +125,7 @@ export default function ReaderDashboard({
         </p>
         <Link
           href="/account/settings"
-          className="inline-grid h-10 place-items-center border border-[var(--color-ink)] px-4 font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--color-ink)] transition hover:bg-[var(--color-ink)] hover:text-[var(--color-paper)]"
+          className="inline-grid h-10 place-items-center border border-[var(--color-ink)] px-4 rounded-full font-sans text-[13px] font-medium text-[var(--color-ink)] transition hover:bg-[var(--color-ink)] hover:text-[var(--color-paper)]"
         >
           Account settings
         </Link>

@@ -16,8 +16,8 @@ export default function PostGrid({
 }: PostGridProps) {
   if (posts.length === 0) {
     return (
-      <div className="border-y border-[var(--color-hairline)] py-16 text-center">
-        <h2 className="font-[family-name:var(--font-newsreader)] text-3xl text-[var(--color-ink)]">
+      <div className="rounded-media bg-[var(--color-surface)] px-6 py-16 text-center">
+        <h2 className="font-display text-3xl text-[var(--color-ink)]">
           {emptyTitle}
         </h2>
         <p className="mx-auto mt-3 max-w-[42ch] text-[15px] leading-7 text-[var(--color-muted)]">

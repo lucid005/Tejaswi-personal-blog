@@ -7,7 +7,7 @@ import { safeNext } from "@/lib/safe-redirect";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
-  title: "Sign in | Tejaswi",
+  title: "Sign in",
   description: "Sign in or create a reader account for Tejaswi's writing archive.",
 };
 
@@ -43,7 +43,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           {confirm === "failed" ? (
             <p
               role="alert"
-              className="mb-6 border border-[var(--color-danger)] bg-[var(--color-danger-soft)] px-4 py-3 text-sm leading-6 text-[var(--color-danger)]"
+              className="mb-6 rounded-media border border-[var(--color-danger)] bg-[var(--color-danger-soft)] px-4 py-3 text-sm leading-6 text-[var(--color-danger)]"
             >
               That confirmation link did not work. It may have expired, or been
               opened in a different browser. If you already confirmed your

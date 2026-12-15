@@ -30,10 +30,10 @@ function Message({ state }: { state: ReaderAuthState }) {
 }
 
 const inputClass =
-  "h-12 border border-[var(--color-hairline)] bg-transparent px-3 text-[15px] text-[var(--color-ink)] outline-none transition focus:border-[var(--color-accent)] focus:shadow-[0_0_0_3px_var(--color-accent-soft)]";
+  "h-12 rounded-full border border-[var(--color-hairline)] bg-[var(--color-paper)] px-4 text-[15px] text-[var(--color-ink)] outline-none transition focus:border-[var(--color-accent)] focus:shadow-[0_0_0_3px_var(--color-accent-soft)]";
 
 const labelClass =
-  "grid gap-2 font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--color-subtle)]";
+  "grid gap-2 font-sans text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted)]";
 
 function AuthCard({
   children,
@@ -47,11 +47,11 @@ function AuthCard({
   description: string;
 }) {
   return (
-    <section className="border border-[var(--color-hairline)] bg-[var(--color-paper)] p-6">
-      <p className="font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.16em] text-[var(--color-accent)]">
+    <section className="rounded-media bg-[var(--color-surface)] p-6">
+      <p className="font-sans text-[11px] uppercase tracking-[0.16em] text-[var(--color-accent)]">
         {eyebrow}
       </p>
-      <h2 className="mt-3 font-[family-name:var(--font-newsreader)] text-[clamp(1.6rem,2.4vw,2rem)] font-normal leading-[1.1] tracking-[-0.01em] text-[var(--color-ink)]">
+      <h2 className="mt-3 font-display text-[clamp(1.6rem,2.4vw,2rem)] font-normal leading-[1.1] tracking-[-0.01em] text-[var(--color-ink)]">
         {title}
       </h2>
       <p className="mt-3 max-w-[46ch] text-[15px] leading-[1.65] text-[var(--color-muted)]">
@@ -109,7 +109,7 @@ export default function ReaderAuthForms({ next }: { next: string }) {
           <button
             type="submit"
             disabled={isSigningUp}
-            className="mt-2 h-12 cursor-pointer bg-[var(--color-ink)] px-5 font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--color-paper)] transition hover:bg-[var(--color-accent)] disabled:cursor-wait disabled:opacity-70"
+            className="mt-2 h-12 cursor-pointer bg-[var(--color-ink)] px-6 rounded-full font-sans text-[13px] font-medium text-[var(--color-paper)] transition hover:bg-[var(--color-accent)] disabled:cursor-wait disabled:opacity-70"
           >
             {isSigningUp ? "Creating…" : "Create account"}
           </button>
@@ -147,7 +147,7 @@ export default function ReaderAuthForms({ next }: { next: string }) {
           <button
             type="submit"
             disabled={isLoggingIn}
-            className="mt-2 h-12 cursor-pointer border border-[var(--color-ink)] bg-transparent px-5 font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--color-ink)] transition hover:bg-[var(--color-ink)] hover:text-[var(--color-paper)] disabled:cursor-wait disabled:opacity-70"
+            className="mt-2 h-12 cursor-pointer border border-[var(--color-ink)] bg-transparent px-6 rounded-full font-sans text-[13px] font-medium text-[var(--color-ink)] transition hover:bg-[var(--color-ink)] hover:text-[var(--color-paper)] disabled:cursor-wait disabled:opacity-70"
           >
             {isLoggingIn ? "Signing in…" : "Sign in"}
           </button>

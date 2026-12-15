@@ -11,6 +11,7 @@ const postInclude = {
       name: true,
       username: true,
       bio: true,
+      avatarUrl: true,
     },
   },
   category: true,
@@ -33,6 +34,7 @@ export type PublishedPostFilters = {
   tag?: string;
   sort?: PublishedPostSort;
   take?: number;
+  skip?: number;
 };
 
 function getPostOrderBy(sort: PublishedPostSort = "newest") {
@@ -57,35 +59,44 @@ function getPostOrderBy(sort: PublishedPostSort = "newest") {
   ] satisfies Prisma.PostOrderByWithRelationInput[];
 }
 
+function publishedPostFilterWhere(options?: PublishedPostFilters) {
+  return {
+    ...publishedPostWhere(),
+    ...(options?.category
+      ? {
+          category: {
+            slug: options.category,
+          },
+        }
+      : {}),
+    ...(options?.tag
+      ? {
+          tags: {
+            some: {
+              tag: {
+                slug: options.tag,
+              },
+            },
+          },
+        }
+      : {}),
+  } satisfies Prisma.PostWhereInput;
+}
+
 export async function getPublishedPosts(filters?: number | PublishedPostFilters) {
   const options = typeof filters === "number" ? { take: filters } : filters;
 
   return prisma.post.findMany({
-    where: {
-      ...publishedPostWhere(),
-      ...(options?.category
-        ? {
-            category: {
-              slug: options.category,
-            },
-          }
-        : {}),
-      ...(options?.tag
-        ? {
-            tags: {
-              some: {
-                tag: {
-                  slug: options.tag,
-                },
-              },
-            },
-          }
-        : {}),
-    },
+    where: publishedPostFilterWhere(options),
     include: postInclude,
     orderBy: getPostOrderBy(options?.sort),
     take: options?.take,
+    skip: options?.skip,
   });
+}
+
+export async function countPublishedPosts(filters?: PublishedPostFilters) {
+  return prisma.post.count({ where: publishedPostFilterWhere(filters) });
 }
 
 export async function getFeaturedPost() {

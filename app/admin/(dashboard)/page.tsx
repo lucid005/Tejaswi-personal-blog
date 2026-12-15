@@ -64,7 +64,7 @@ export default async function AdminDashboardPage() {
         orderBy: { publishedAt: "asc" },
       }),
       prisma.newsletterSubscriber.count({
-        where: { createdAt: { gte: monthAgo } },
+        where: { active: true, createdAt: { gte: monthAgo } },
       }),
     ]);
 

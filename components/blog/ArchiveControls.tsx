@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { PiX } from "react-icons/pi";
+import { archiveHref } from "@/lib/archive";
 
 type ArchiveOption = {
   label: string;
@@ -20,9 +22,15 @@ const sortOptions = [
   { label: "Reading time", value: "reading" },
 ];
 
-const selectClass =
-  "h-11 w-full border border-[var(--color-hairline)] bg-transparent px-3 text-[14px] text-[var(--color-ink)] outline-none transition focus:border-[var(--color-accent)]";
+function pill(active: boolean) {
+  return `inline-flex h-9 items-center rounded-full border px-4 text-[13px] transition active:translate-y-px ${
+    active
+      ? "border-[var(--color-ink)] bg-[var(--color-ink)] text-[var(--color-paper)]"
+      : "border-[var(--color-hairline)] text-[var(--color-muted)] hover:border-[var(--color-ink)] hover:text-[var(--color-ink)]"
+  }`;
+}
 
+/** Filters as plain links: each pill is the archive URL for that choice. */
 export default function ArchiveControls({
   categories,
   currentCategory = "",
@@ -30,59 +38,65 @@ export default function ArchiveControls({
   currentTag = "",
   tags,
 }: ArchiveControlsProps) {
+  const tagLabel = tags.find((tag) => tag.value === currentTag)?.label ?? currentTag;
+  const state = { category: currentCategory, tag: currentTag, sort: currentSort };
+
   return (
-    <form
-      action="/blog"
-      className="mb-[clamp(36px,5vw,64px)] grid grid-cols-[1fr_1fr_1fr_auto_auto] gap-3 border-y border-[var(--color-hairline)] py-5 max-[900px]:grid-cols-2 max-[560px]:grid-cols-1"
-    >
-      <label className="grid gap-2 font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--color-subtle)]">
-        Category
-        <select
-          className={selectClass}
-          defaultValue={currentCategory}
-          name="category"
+    <div className="mb-[clamp(36px,5vw,56px)] grid gap-4 border-b border-[var(--color-hairline)] pb-6">
+      <nav aria-label="Filter by category" className="flex flex-wrap gap-2">
+        <Link
+          href={archiveHref({ ...state, category: "" })}
+          aria-current={!currentCategory ? "page" : undefined}
+          className={pill(!currentCategory)}
         >
-          <option value="">All categories</option>
-          {categories.map((category) => (
-            <option key={category.value} value={category.value}>
-              {category.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="grid gap-2 font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--color-subtle)]">
-        Tag
-        <select className={selectClass} defaultValue={currentTag} name="tag">
-          <option value="">All tags</option>
-          {tags.map((tag) => (
-            <option key={tag.value} value={tag.value}>
-              {tag.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="grid gap-2 font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--color-subtle)]">
-        Sort
-        <select className={selectClass} defaultValue={currentSort} name="sort">
-          {sortOptions.map((sort) => (
-            <option key={sort.value} value={sort.value}>
-              {sort.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <button
-        type="submit"
-        className="mt-auto h-11 cursor-pointer bg-[var(--color-ink)] px-5 font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--color-paper)] transition hover:bg-[var(--color-accent)]"
-      >
-        Apply
-      </button>
-      <Link
-        href="/blog"
-        className="mt-auto grid h-11 place-items-center border border-[var(--color-hairline)] px-5 font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted)] transition hover:border-[var(--color-ink)] hover:text-[var(--color-ink)]"
-      >
-        Reset
-      </Link>
-    </form>
+          All
+        </Link>
+        {categories.map((category) => (
+          <Link
+            key={category.value}
+            href={archiveHref({ ...state, category: category.value })}
+            aria-current={currentCategory === category.value ? "page" : undefined}
+            className={pill(currentCategory === category.value)}
+          >
+            {category.label}
+          </Link>
+        ))}
+      </nav>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {currentTag ? (
+          <Link
+            href={archiveHref({ ...state, tag: "" })}
+            aria-label={`Remove tag filter ${tagLabel}`}
+            className="inline-flex h-8 items-center gap-2 rounded-full bg-[var(--color-surface)] pr-2 pl-3.5 text-[13px] text-[var(--color-ink)] transition hover:bg-[var(--color-hairline)]"
+          >
+            #{tagLabel}
+            <PiX aria-hidden="true" className="h-3.5 w-3.5" />
+          </Link>
+        ) : (
+          <span />
+        )}
+        <nav aria-label="Sort" className="flex flex-wrap items-center gap-1 text-[13px]">
+          <span className="mr-2 text-[var(--color-muted)]">Sort</span>
+          {sortOptions.map((sort) => {
+            const active = currentSort === sort.value;
+            return (
+              <Link
+                key={sort.value}
+                href={archiveHref({ ...state, sort: sort.value })}
+                aria-current={active ? "page" : undefined}
+                className={`rounded-full px-3 py-1.5 transition ${
+                  active
+                    ? "bg-[var(--color-surface)] text-[var(--color-ink)]"
+                    : "text-[var(--color-muted)] hover:text-[var(--color-ink)]"
+                }`}
+              >
+                {sort.label}
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+    </div>
   );
 }

@@ -2,36 +2,26 @@ type SectionHeadingProps = {
   eyebrow?: string;
   title: string;
   description?: string;
-  align?: "left" | "center";
 };
 
+/** The heading at the top of list pages (archive, category, tag, series). */
 export default function SectionHeading({
   eyebrow,
   title,
   description,
-  align = "left",
 }: SectionHeadingProps) {
-  const wrapClass =
-    align === "center"
-      ? "mx-auto mb-[clamp(32px,5vw,56px)] max-w-[720px] text-center"
-      : "mb-[clamp(32px,5vw,56px)]";
-
   return (
-    <div className={wrapClass}>
+    <div className="mb-[clamp(28px,4vw,44px)]">
       {eyebrow ? (
-        <p className="mb-4 font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.18em] text-[var(--color-accent)]">
+        <p className="mb-3 text-[12px] uppercase tracking-[0.14em] text-[var(--color-muted)]">
           {eyebrow}
         </p>
       ) : null}
-      <h1 className="max-w-[22ch] font-[family-name:var(--font-newsreader)] text-[clamp(2.2rem,5.5vw,4.6rem)] font-normal leading-[1.02] tracking-[-0.02em] text-[var(--color-ink)]">
+      <h1 className="max-w-[22ch] font-display text-[clamp(2.4rem,5vw,4rem)] font-normal leading-[1.05] tracking-[-0.015em] text-[var(--color-ink)]">
         {title}
       </h1>
       {description ? (
-        <p
-          className={`mt-5 max-w-[58ch] text-[clamp(1rem,1.2vw,1.15rem)] leading-[1.6] text-[var(--color-muted)] ${
-            align === "center" ? "mx-auto" : ""
-          }`}
-        >
+        <p className="mt-4 max-w-[60ch] text-[clamp(1rem,1.2vw,1.1rem)] leading-[1.6] text-[var(--color-muted)]">
           {description}
         </p>
       ) : null}

@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import ArchiveControls from "@/components/blog/ArchiveControls";
+import Pagination from "@/components/blog/Pagination";
 import PageShell from "@/components/PageShell";
 import PostGrid from "@/components/PostGrid";
 import SectionHeading from "@/components/SectionHeading";
+import { ARCHIVE_PAGE_SIZE, archiveHref, clampPage } from "@/lib/archive";
 import {
   PublishedPostSort,
+  countPublishedPosts,
   getArchiveFilters,
   getPublishedPosts,
 } from "@/lib/posts";
@@ -12,6 +15,7 @@ import {
 type BlogPageProps = {
   searchParams: Promise<{
     category?: string;
+    page?: string;
     sort?: string;
     tag?: string;
   }>;
@@ -20,7 +24,7 @@ type BlogPageProps = {
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Archive — Tejaswi",
+  title: "Archive",
   description: "Every published essay, note, and observation.",
 };
 
@@ -39,23 +43,30 @@ function getSort(value?: string): PublishedPostSort {
 export default async function BlogPage({ searchParams }: BlogPageProps) {
   const params = await searchParams;
   const sort = getSort(params.sort);
-  const [{ categories, tags }, posts] = await Promise.all([
+  const filters = { category: params.category, tag: params.tag, sort };
+  const [{ categories, tags }, total] = await Promise.all([
     getArchiveFilters(),
-    getPublishedPosts({
-      category: params.category,
-      sort,
-      tag: params.tag,
-    }),
+    countPublishedPosts(filters),
   ]);
+  const totalPages = Math.ceil(total / ARCHIVE_PAGE_SIZE);
+  const page = clampPage(params.page, totalPages);
+  const posts = await getPublishedPosts({
+    ...filters,
+    take: ARCHIVE_PAGE_SIZE,
+    skip: (page - 1) * ARCHIVE_PAGE_SIZE,
+  });
 
   return (
     <PageShell>
-      <section className="px-6 py-[clamp(40px,6vw,84px)] max-[640px]:px-4">
+      <section className="px-6 pt-[clamp(40px,6vw,80px)] pb-[clamp(16px,3vw,32px)] max-[640px]:px-4">
         <div className="mx-auto w-[min(100%,1200px)]">
           <SectionHeading
-            eyebrow="Full archive"
-            title="Every piece of writing, in one place."
-            description="Filter by category, tag, or reading time. Sorted newest first by default."
+            title="Archive"
+            description={
+              params.category || params.tag
+                ? `${total} ${total === 1 ? "piece matches" : "pieces match"} these filters.`
+                : `Every published piece, ${total} in all.`
+            }
           />
           <ArchiveControls
             categories={categories.map((category) => ({
@@ -70,7 +81,16 @@ export default async function BlogPage({ searchParams }: BlogPageProps) {
               value: tag.slug,
             }))}
           />
-          <PostGrid posts={posts} />
+          <PostGrid
+            posts={posts}
+            emptyTitle="Nothing matches"
+            emptyDescription="Try another category, or clear the tag filter."
+          />
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            hrefFor={(n) => archiveHref({ ...filters, page: n })}
+          />
         </div>
       </section>
     </PageShell>

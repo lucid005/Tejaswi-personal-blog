@@ -3,7 +3,7 @@ import AdminShell from "@/components/admin/AdminShell";
 import { requireAdmin } from "@/lib/admin-auth";
 
 export const metadata: Metadata = {
-  title: "Admin | Tejaswi Blog",
+  title: "Admin",
   description: "Admin dashboard for Tejaswi Blog.",
 };
 

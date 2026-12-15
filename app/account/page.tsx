@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentReader } from "@/lib/reader-auth";
 
 export const metadata: Metadata = {
-  title: "Your reader space | Tejaswi",
+  title: "Your reader space",
   description: "Your saved pieces, reactions, notes, and reading history.",
 };
 

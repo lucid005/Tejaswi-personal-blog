@@ -6,6 +6,8 @@ import PageShell from "@/components/PageShell";
 import PostCard from "@/components/PostCard";
 import PostInteractions from "@/components/reader/PostInteractions";
 import ReadingProgress from "@/components/reader/ReadingProgress";
+import AuthorCard from "@/components/post/AuthorCard";
+import ShareLinks from "@/components/post/ShareLinks";
 import { CommentStatus } from "@/generated/prisma/client";
 import { trackReadingHistory } from "@/app/blog/[slug]/actions";
 import {
@@ -13,8 +15,11 @@ import {
   getPostBySlug,
   getPostNeighbours,
   getPostBySlugOrNotFound,
+  getCategoriesWithPosts,
+  getPublishedPosts,
   getRelatedPosts,
 } from "@/lib/posts";
+import { SITE_URL } from "@/lib/site";
 import { getCurrentReader } from "@/lib/reader-auth";
 import { prisma } from "@/lib/prisma";
 
@@ -34,12 +39,12 @@ export async function generateMetadata({
 
   if (!post) {
     return {
-      title: "Post not found — Tejaswi",
+      title: "Post not found",
     };
   }
 
   return {
-    title: `${post.metaTitle || post.title} — Tejaswi`,
+    title: post.metaTitle || post.title,
     description: post.metaDescription || post.shortDescription,
   };
 }
@@ -63,48 +68,38 @@ function PostNeighbours({
   if (!next && !previous) return null;
 
   const label =
-    "font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.16em] text-[var(--color-subtle)] transition group-hover:text-[var(--color-accent)]";
+    "text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted)]";
   const title =
-    "font-[family-name:var(--font-newsreader)] text-xl leading-snug text-[var(--color-ink)] transition group-hover:text-[var(--color-accent)]";
+    "font-display text-lg leading-snug text-[var(--color-ink)] transition group-hover:underline group-hover:decoration-[var(--color-hairline)] group-hover:underline-offset-4";
 
   return (
     <nav
       aria-label={series ? `More from ${series.title}` : "More posts"}
-      className="mx-auto w-[min(100%,720px)] px-6 pb-[clamp(48px,7vw,80px)] max-[640px]:px-4"
+      className="grid grid-cols-2 gap-6 border-t border-[var(--color-hairline)] pt-8 max-[640px]:grid-cols-1"
     >
-      {series ? (
-        <p className="mb-4 text-[15px] text-[var(--color-muted)]">
-          Part of the series{" "}
-          <Link
-            href={`/series/${series.slug}`}
-            className="text-[var(--color-accent)] underline underline-offset-4 hover:text-[var(--color-ink)]"
-          >
-            {series.title}
-          </Link>
-        </p>
+      {previous ? (
+        <Link href={`/blog/${previous.slug}`} className="group grid content-start gap-2">
+          <span className={label}>← {series ? "Previous part" : "Older post"}</span>
+          <span className={title}>{previous.title}</span>
+        </Link>
+      ) : (
+        <span className="max-[640px]:hidden" />
+      )}
+      {next ? (
+        <Link
+          href={`/blog/${next.slug}`}
+          className="group grid content-start gap-2 text-right max-[640px]:text-left"
+        >
+          <span className={label}>{series ? "Next part" : "Newer post"} →</span>
+          <span className={title}>{next.title}</span>
+        </Link>
       ) : null}
-      <div className="grid grid-cols-2 gap-6 border-y border-[var(--color-hairline)] py-6 max-[640px]:grid-cols-1">
-        {previous ? (
-          <Link href={`/blog/${previous.slug}`} className="group grid content-start gap-2">
-            <span className={label}>← {series ? "Previous part" : "Older post"}</span>
-            <span className={title}>{previous.title}</span>
-          </Link>
-        ) : (
-          <span className="max-[640px]:hidden" />
-        )}
-        {next ? (
-          <Link
-            href={`/blog/${next.slug}`}
-            className="group grid content-start gap-2 text-right max-[640px]:text-left"
-          >
-            <span className={label}>{series ? "Next part" : "Newer post"} →</span>
-            <span className={title}>{next.title}</span>
-          </Link>
-        ) : null}
-      </div>
     </nav>
   );
 }
+
+const sideHeading =
+  "text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--color-ink)]";
 
 export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const { slug } = await params;
@@ -133,8 +128,10 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     reactionCounts,
     currentReaction,
     savedPost,
+    latestPosts,
+    categories,
   ] = await Promise.all([
-    getRelatedPosts(post),
+    getRelatedPosts(post, 2),
     getPostNeighbours(post),
     prisma.comment.findMany({
       where: {
@@ -177,152 +174,192 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
           },
         })
       : null,
+    getPublishedPosts(5),
+    getCategoriesWithPosts(),
   ]);
+
+  const recentPosts = latestPosts.filter((p) => p.id !== post.id).slice(0, 4);
+  const authorName = post.author.name || "Tejaswi";
 
   return (
     <PageShell>
       <ReadingProgress />
 
-      <article>
-        <header className="border-b border-[var(--color-hairline)] px-6 pt-[clamp(48px,7vw,96px)] pb-[clamp(36px,5vw,72px)] max-[640px]:px-4">
-          <div className="mx-auto w-[min(100%,860px)]">
-            <div className="mb-6 flex items-baseline gap-3 font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.16em]">
-              <Link
-                href={`/category/${post.category.slug}`}
-                className="text-[var(--color-accent)] transition hover:text-[var(--color-ink)]"
-              >
-                {post.category.name}
-              </Link>
-              {post.series ? (
-                <>
-                  <span className="text-[var(--color-hairline)]">/</span>
-                  <Link
-                    href={`/series/${post.series.slug}`}
-                    className="text-[var(--color-muted)] transition hover:text-[var(--color-ink)]"
-                  >
-                    {post.series.title}
-                  </Link>
-                </>
-              ) : null}
-            </div>
-            <h1 className="max-w-[22ch] font-[family-name:var(--font-newsreader)] text-[clamp(2.4rem,5.5vw,4.6rem)] font-normal leading-[1.04] tracking-[-0.02em] text-[var(--color-ink)]">
-              {post.title}
-            </h1>
-            <p className="mt-6 max-w-[62ch] font-[family-name:var(--font-newsreader)] text-[clamp(1.15rem,1.6vw,1.4rem)] italic leading-[1.55] text-[var(--color-muted)]">
-              {post.shortDescription}
-            </p>
-            <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--color-subtle)]">
-              <span className="text-[var(--color-ink)]">
-                {post.author.name || "Tejaswi"}
-              </span>
-              <span className="text-[var(--color-hairline)]">/</span>
-              <time dateTime={post.publishedAt?.toISOString()}>
-                {formatPostDate(post.publishedAt)}
-              </time>
-              <span className="text-[var(--color-hairline)]">/</span>
-              <span>{post.readingTimeMinutes} min read</span>
-            </div>
+      <article className="px-6 max-[640px]:px-4">
+        <header className="mx-auto w-[min(100%,860px)] pt-[clamp(40px,6vw,88px)] pb-[clamp(32px,4vw,56px)] text-center">
+          <h1 className="font-display text-[clamp(2.3rem,5vw,4.2rem)] font-normal leading-[1.08] tracking-[-0.015em] text-[var(--color-ink)]">
+            {post.title}
+          </h1>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted)]">
+            <Link
+              href={`/category/${post.category.slug}`}
+              className="text-[var(--color-ink)] transition hover:underline hover:underline-offset-4"
+            >
+              {post.category.name}
+            </Link>
+            <span aria-hidden="true" className="text-[var(--color-hairline)]">/</span>
+            <time dateTime={post.publishedAt?.toISOString()}>
+              {formatPostDate(post.publishedAt)}
+            </time>
+            <span aria-hidden="true" className="text-[var(--color-hairline)]">/</span>
+            <span>By {authorName}</span>
+            <span aria-hidden="true" className="text-[var(--color-hairline)]">/</span>
+            <span>{post.readingTimeMinutes} min read</span>
           </div>
+          {post.series ? (
+            <p className="mt-3 text-[13px] text-[var(--color-muted)]">
+              Part of the series{" "}
+              <Link
+                href={`/series/${post.series.slug}`}
+                className="text-[var(--color-ink)] underline decoration-[var(--color-hairline)] underline-offset-4 transition hover:decoration-[var(--color-ink)]"
+              >
+                {post.series.title}
+              </Link>
+            </p>
+          ) : null}
         </header>
 
-        <figure className="px-6 pt-[clamp(28px,4vw,52px)] max-[640px]:px-4">
-          <div className="mx-auto w-[min(100%,1100px)]">
-            <div className="relative aspect-[1.9] w-full overflow-hidden bg-[var(--color-surface)]">
+        <div className="mx-auto grid w-[min(100%,1200px)] gap-12 border-t border-[var(--color-hairline)] pt-[clamp(32px,4vw,48px)] pb-[clamp(56px,8vw,104px)] min-[1100px]:grid-cols-[200px_minmax(0,1fr)_220px]">
+          <div className="hidden min-[1100px]:block">
+            <div className="sticky top-24">
+              <AuthorCard author={post.author} layout="side" />
+            </div>
+          </div>
+
+          <div className="mx-auto grid w-full min-w-0 max-w-[700px] content-start gap-10">
+            <figure className="relative aspect-[3/2] w-full overflow-hidden rounded-media bg-[var(--color-surface)]">
               <Image
                 src={coverImageFor(post.slug, post.coverImageUrl)}
                 alt=""
                 fill
                 priority
                 className="object-cover"
-                sizes="(max-width: 1100px) 100vw, 1100px"
+                sizes="(max-width: 760px) 100vw, 700px"
               />
+            </figure>
+
+            <p className="font-serif text-[1.3rem] italic leading-[1.55] text-[var(--color-muted)]">
+              {post.shortDescription}
+            </p>
+
+            <FormattedContent content={post.content} />
+
+            {post.authorNote || post.behindThePost ? (
+              <div className="grid gap-6 rounded-media bg-[var(--color-surface)] p-6">
+                {post.authorNote ? (
+                  <section>
+                    <h2 className={sideHeading}>Author note</h2>
+                    <p className="mt-2 font-serif text-[1.1rem] italic leading-[1.7] text-[var(--color-ink)]">
+                      {post.authorNote}
+                    </p>
+                  </section>
+                ) : null}
+                {post.behindThePost ? (
+                  <section>
+                    <h2 className={sideHeading}>Behind the post</h2>
+                    <p className="mt-2 text-[15px] leading-[1.75] text-[var(--color-muted)]">
+                      {post.behindThePost}
+                    </p>
+                  </section>
+                ) : null}
+              </div>
+            ) : null}
+
+            <div className="grid gap-5 border-t border-[var(--color-hairline)] pt-6">
+              {post.tags.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                  {post.tags.map(({ tag }) => (
+                    <Link
+                      key={tag.id}
+                      href={`/tag/${tag.slug}`}
+                      className="rounded-full bg-[var(--color-surface)] px-3.5 py-1.5 text-[13px] text-[var(--color-muted)] transition hover:bg-[var(--color-hairline)] hover:text-[var(--color-ink)]"
+                    >
+                      #{tag.name}
+                    </Link>
+                  ))}
+                </div>
+              ) : null}
+              <ShareLinks title={post.title} url={`${SITE_URL}/blog/${post.slug}`} />
+            </div>
+
+            <div className="min-[1100px]:hidden">
+              <AuthorCard author={post.author} layout="box" />
+            </div>
+
+            <PostNeighbours
+              next={neighbours.next}
+              previous={neighbours.previous}
+              series={post.series}
+            />
+
+            <PostInteractions
+              comments={comments}
+              currentReaction={currentReaction?.type}
+              currentUserId={currentReader?.id}
+              isSaved={!!savedPost}
+              postId={post.id}
+              reactionCounts={reactionCounts.map((reaction) => ({
+                type: reaction.type,
+                count: reaction._count.type,
+              }))}
+              slug={post.slug}
+            />
+          </div>
+
+          <div className="hidden min-[1100px]:block">
+            <div className="sticky top-24 grid gap-10">
+              {recentPosts.length > 0 ? (
+                <section className="grid gap-4">
+                  <h2 className={sideHeading}>Recent posts</h2>
+                  <ul className="grid gap-5">
+                    {recentPosts.map((recent) => (
+                      <li key={recent.id}>
+                        <p className="text-[11px] text-[var(--color-muted)]">
+                          {recent.category.name}
+                        </p>
+                        <Link
+                          href={`/blog/${recent.slug}`}
+                          className="mt-1 block font-display text-[1.05rem] leading-snug text-[var(--color-ink)] transition hover:underline hover:decoration-[var(--color-hairline)] hover:underline-offset-4"
+                        >
+                          {recent.title}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
+
+              <section className="grid gap-3">
+                <h2 className={sideHeading}>Categories</h2>
+                <ul className="grid gap-2 text-[13px]">
+                  {categories
+                    .filter((category) => category.posts.length > 0)
+                    .map((category) => (
+                      <li key={category.id}>
+                        <Link
+                          href={`/category/${category.slug}`}
+                          className="flex justify-between gap-3 text-[var(--color-muted)] transition hover:text-[var(--color-ink)]"
+                        >
+                          {category.name}
+                          <span>{category.posts.length}</span>
+                        </Link>
+                      </li>
+                    ))}
+                </ul>
+              </section>
             </div>
           </div>
-        </figure>
-
-        <div className="px-6 pt-[clamp(48px,7vw,96px)] pb-[clamp(48px,7vw,96px)] max-[640px]:px-4">
-          <FormattedContent content={post.content} />
         </div>
-
-        {post.tags.length > 0 ? (
-          <div className="mx-auto w-[min(100%,720px)] px-6 pb-8 max-[640px]:px-4">
-            <div className="flex flex-wrap gap-2 border-t border-[var(--color-hairline)] pt-6">
-              {post.tags.map(({ tag }) => (
-                <Link
-                  key={tag.id}
-                  href={`/tag/${tag.slug}`}
-                  className="border border-[var(--color-hairline)] px-3 py-1 font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted)] transition hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]"
-                >
-                  {tag.name}
-                </Link>
-              ))}
-            </div>
-          </div>
-        ) : null}
-
-        {(post.authorNote || post.behindThePost) ? (
-          <aside className="mx-auto w-[min(100%,720px)] px-6 pb-[clamp(48px,7vw,80px)] max-[640px]:px-4">
-            <div className="grid gap-8 border-t border-[var(--color-hairline)] pt-8">
-              {post.authorNote ? (
-                <section>
-                  <p className="font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.16em] text-[var(--color-accent)]">
-                    Author note
-                  </p>
-                  <p className="mt-3 font-[family-name:var(--font-newsreader)] text-[1.1rem] italic leading-[1.7] text-[var(--color-ink)]">
-                    {post.authorNote}
-                  </p>
-                </section>
-              ) : null}
-              {post.behindThePost ? (
-                <section>
-                  <p className="font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.16em] text-[var(--color-muted)]">
-                    Behind the post
-                  </p>
-                  <p className="mt-3 text-[15px] leading-[1.75] text-[var(--color-muted)]">
-                    {post.behindThePost}
-                  </p>
-                </section>
-              ) : null}
-            </div>
-          </aside>
-        ) : null}
       </article>
 
-      <PostNeighbours
-        next={neighbours.next}
-        previous={neighbours.previous}
-        series={post.series}
-      />
-
-      <PostInteractions
-        comments={comments}
-        currentReaction={currentReaction?.type}
-        currentUserId={currentReader?.id}
-        isSaved={!!savedPost}
-        postId={post.id}
-        reactionCounts={reactionCounts.map((reaction) => ({
-          type: reaction.type,
-          count: reaction._count.type,
-        }))}
-        slug={post.slug}
-      />
-
       {relatedPosts.length > 0 ? (
-        <section className="border-t border-[var(--color-hairline)] bg-[var(--color-surface)] px-6 py-[clamp(56px,8vw,110px)] max-[640px]:px-4">
-          <div className="mx-auto w-[min(100%,1100px)]">
-            <div className="mb-10 flex items-end justify-between gap-4 max-[640px]:flex-col max-[640px]:items-start">
-              <h2 className="font-[family-name:var(--font-newsreader)] text-[clamp(1.7rem,3vw,2.4rem)] font-normal leading-none tracking-[-0.015em] text-[var(--color-ink)]">
-                Keep reading
-              </h2>
-              <Link
-                href="/blog"
-                className="font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.16em] text-[var(--color-muted)] transition hover:text-[var(--color-ink)]"
-              >
-                Full archive →
-              </Link>
-            </div>
-            <div className="grid grid-cols-3 gap-x-[clamp(24px,3vw,40px)] gap-y-12 max-[1000px]:grid-cols-2 max-[680px]:grid-cols-1">
-              {relatedPosts.slice(0, 3).map((related) => (
+        <section className="border-t border-[var(--color-hairline)] px-6 py-[clamp(56px,8vw,96px)] max-[640px]:px-4">
+          <div className="mx-auto w-[min(100%,960px)]">
+            <h2 className="mb-10 font-display text-[clamp(1.7rem,3vw,2.3rem)] font-normal leading-none tracking-[-0.015em] text-[var(--color-ink)]">
+              Related posts
+            </h2>
+            <div className="grid grid-cols-2 gap-x-[clamp(24px,4vw,48px)] gap-y-12 max-[680px]:grid-cols-1">
+              {relatedPosts.map((related) => (
                 <PostCard key={related.id} post={related} />
               ))}
             </div>

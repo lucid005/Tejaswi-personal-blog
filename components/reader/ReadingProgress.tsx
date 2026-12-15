@@ -36,7 +36,7 @@ export default function ReadingProgress() {
   return (
     <div
       aria-hidden="true"
-      className="fixed inset-x-0 top-[68px] z-40 h-[2px] bg-transparent max-[640px]:top-[60px]"
+      className="fixed inset-x-0 top-16 z-40 h-[2px] bg-transparent max-[640px]:top-[60px]"
     >
       <div
         className="h-full origin-left bg-[var(--color-accent)]"

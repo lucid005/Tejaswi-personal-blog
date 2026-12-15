@@ -27,7 +27,13 @@ type SearchResult = {
   category: string;
 };
 
-export default function Navbar({ viewer }: { viewer: Viewer | null }) {
+export default function Navbar({
+  viewer,
+  showSubscribe,
+}: {
+  viewer: Viewer | null;
+  showSubscribe: boolean;
+}) {
   const pathname = usePathname();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -83,7 +89,7 @@ export default function Navbar({ viewer }: { viewer: Viewer | null }) {
   }
 
   function isActive(href: string) {
-    if (href === "/") return pathname === "/";
+    if (href === "/" || href === "/blog") return pathname === href;
     return pathname === href || pathname.startsWith(`${href}/`);
   }
 
@@ -98,8 +104,8 @@ export default function Navbar({ viewer }: { viewer: Viewer | null }) {
   return (
     <>
       <header className="sticky top-0 z-50 border-b border-[var(--color-hairline)] bg-[var(--color-paper)]/92 backdrop-blur">
-        <div className="mx-auto grid h-[68px] w-[min(100%,1200px)] grid-cols-[1fr_auto_1fr] items-center gap-4 px-6 max-[640px]:h-[60px] max-[640px]:px-4">
-          <div className="flex items-center gap-3">
+        <div className="mx-auto grid h-16 w-[min(100%,1200px)] grid-cols-[1fr_auto_1fr] items-center gap-4 px-6 max-[640px]:h-[60px] max-[640px]:px-4">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               aria-label={isMenuOpen ? "Close menu" : "Open menu"}
@@ -108,7 +114,7 @@ export default function Navbar({ viewer }: { viewer: Viewer | null }) {
                 setIsSearchOpen(false);
                 setIsMenuOpen((v) => !v);
               }}
-              className="grid h-10 w-10 place-items-center rounded-full text-[var(--color-ink)] transition hover:bg-[var(--color-surface)] active:translate-y-px min-[900px]:hidden"
+              className="-ml-2 grid h-10 w-10 place-items-center rounded-full text-[var(--color-ink)] transition hover:bg-[var(--color-surface)] active:translate-y-px min-[900px]:hidden"
             >
               {isMenuOpen ? (
                 <PiX aria-hidden="true" className="h-5 w-5" />
@@ -116,36 +122,36 @@ export default function Navbar({ viewer }: { viewer: Viewer | null }) {
                 <PiListBold aria-hidden="true" className="h-5 w-5" />
               )}
             </button>
-
-            <nav
-              aria-label="Primary"
-              className="hidden items-center gap-7 text-[13px] text-[var(--color-muted)] min-[900px]:flex"
+            <Link
+              href="/"
+              aria-label="Tejaswi home"
+              className="font-display text-[26px] leading-none tracking-[-0.01em] text-[var(--color-ink)] max-[640px]:text-[22px]"
             >
-              {navItems.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`relative py-2 transition hover:text-[var(--color-ink)] ${
-                    isActive(item.href)
-                      ? "text-[var(--color-ink)] after:absolute after:inset-x-0 after:-bottom-[1px] after:h-px after:bg-[var(--color-ink)]"
-                      : ""
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
+              Tejaswi
+            </Link>
           </div>
 
-          <Link
-            href="/"
-            aria-label="Tejaswi home"
-            className="justify-self-center font-[family-name:var(--font-newsreader)] text-[26px] leading-none tracking-[-0.01em] text-[var(--color-ink)] max-[640px]:text-[22px]"
+          <nav
+            aria-label="Primary"
+            className="hidden items-center gap-1 text-[13px] text-[var(--color-muted)] min-[900px]:flex"
           >
-            Tejaswi<span className="text-[var(--color-accent)]">.</span>
-          </Link>
+            {navItems.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={isActive(item.href) ? "page" : undefined}
+                className={`rounded-full px-3.5 py-1.5 transition hover:bg-[var(--color-surface)] hover:text-[var(--color-ink)] ${
+                  isActive(item.href)
+                    ? "bg-[var(--color-surface)] text-[var(--color-ink)]"
+                    : ""
+                }`}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
 
-          <div className="flex items-center justify-end gap-2">
+          <div className="col-start-3 flex items-center justify-end gap-2">
             {viewer ? (
               <>
                 {viewer.isAdmin ? (
@@ -217,7 +223,7 @@ export default function Navbar({ viewer }: { viewer: Viewer | null }) {
             ) : (
               <Link
                 href={signInHref}
-                className="hidden text-[13px] text-[var(--color-muted)] transition hover:text-[var(--color-ink)] min-[640px]:inline"
+                className="mr-1 hidden text-[13px] text-[var(--color-muted)] transition hover:text-[var(--color-ink)] min-[640px]:inline"
               >
                 Sign in
               </Link>
@@ -238,12 +244,21 @@ export default function Navbar({ viewer }: { viewer: Viewer | null }) {
                 <PiMagnifyingGlass aria-hidden="true" className="h-5 w-5" />
               )}
             </button>
+            {!showSubscribe ? null : (
+              <a
+                href="#subscribe"
+                onClick={closeAll}
+                className="ml-1 hidden h-9 items-center rounded-full bg-[var(--color-ink)] px-4 text-[13px] font-medium text-[var(--color-paper)] transition hover:bg-[var(--color-accent)] active:translate-y-px min-[640px]:inline-flex"
+              >
+                Subscribe
+              </a>
+            )}
           </div>
         </div>
       </header>
 
       <div
-        className={`fixed inset-x-0 top-[68px] z-40 border-b border-[var(--color-hairline)] bg-[var(--color-paper)] transition duration-200 ease-out max-[640px]:top-[60px] ${
+        className={`fixed inset-x-0 top-16 z-40 border-b border-[var(--color-hairline)] bg-[var(--color-paper)] transition duration-200 ease-out max-[640px]:top-[60px] ${
           isMenuOpen
             ? "translate-y-0 opacity-100"
             : "pointer-events-none -translate-y-2 opacity-0"
@@ -255,7 +270,7 @@ export default function Navbar({ viewer }: { viewer: Viewer | null }) {
               key={item.href}
               href={item.href}
               onClick={closeAll}
-              className="border-b border-[var(--color-hairline)] py-3 font-[family-name:var(--font-newsreader)] text-3xl tracking-[-0.01em] text-[var(--color-ink)] transition hover:text-[var(--color-accent)]"
+              className="border-b border-[var(--color-hairline)] py-3 font-display text-3xl tracking-[-0.01em] text-[var(--color-ink)] transition hover:text-[var(--color-accent)]"
             >
               {item.label}
             </Link>
@@ -303,11 +318,20 @@ export default function Navbar({ viewer }: { viewer: Viewer | null }) {
               Sign in
             </Link>
           )}
+          {!showSubscribe ? null : (
+            <a
+              href="#subscribe"
+              onClick={closeAll}
+              className="mt-4 inline-flex h-11 items-center justify-center rounded-full bg-[var(--color-ink)] text-sm font-medium text-[var(--color-paper)] transition hover:bg-[var(--color-accent)] min-[640px]:hidden"
+            >
+              Subscribe
+            </a>
+          )}
         </nav>
       </div>
 
       <div
-        className={`fixed inset-0 top-[68px] z-40 bg-[var(--color-paper)]/98 backdrop-blur transition duration-200 ease-out max-[640px]:top-[60px] ${
+        className={`fixed inset-0 top-16 z-40 bg-[var(--color-paper)]/98 backdrop-blur transition duration-200 ease-out max-[640px]:top-[60px] ${
           isSearchOpen
             ? "opacity-100"
             : "pointer-events-none opacity-0"
@@ -340,7 +364,7 @@ export default function Navbar({ viewer }: { viewer: Viewer | null }) {
               }
             }}
             autoFocus={isSearchOpen}
-            className="w-full border-0 border-b border-[var(--color-ink)] bg-transparent pb-3 font-[family-name:var(--font-newsreader)] text-[clamp(1.8rem,4vw,2.6rem)] tracking-[-0.01em] text-[var(--color-ink)] outline-none placeholder:text-[var(--color-subtle)]"
+            className="w-full border-0 border-b border-[var(--color-ink)] bg-transparent pb-3 font-display text-[clamp(1.8rem,4vw,2.6rem)] tracking-[-0.01em] text-[var(--color-ink)] outline-none placeholder:text-[var(--color-subtle)]"
           />
           <div className="grid gap-1">
             {isSearching ? (
@@ -353,10 +377,10 @@ export default function Navbar({ viewer }: { viewer: Viewer | null }) {
                 onClick={closeAll}
                 className="grid gap-1 border-b border-[var(--color-hairline)] py-4 transition hover:bg-[var(--color-surface)]/60"
               >
-                <p className="font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--color-accent)]">
+                <p className="font-sans text-[11px] uppercase tracking-[0.14em] text-[var(--color-accent)]">
                   {post.category}
                 </p>
-                <h2 className="font-[family-name:var(--font-newsreader)] text-xl text-[var(--color-ink)]">
+                <h2 className="font-display text-xl text-[var(--color-ink)]">
                   {post.title}
                 </h2>
                 <p className="line-clamp-2 text-sm text-[var(--color-muted)]">

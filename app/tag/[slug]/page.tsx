@@ -19,8 +19,8 @@ export async function generateMetadata({
   const tag = await getPostsByTagSlug(slug);
 
   return {
-    title: `${tag.name} | Tejaswi Blog`,
-    description: `Browse posts tagged ${tag.name} from Tejaswi Blog.`,
+    title: `#${tag.name}`,
+    description: `Browse posts tagged ${tag.name} by Tejaswi.`,
   };
 }
 
@@ -30,12 +30,12 @@ export default async function TagPage({ params }: TagPageProps) {
 
   return (
     <PageShell>
-      <section className="px-6 py-[clamp(36px,7vw,92px)] max-[640px]:px-4">
-        <div className="mx-auto w-[min(100%,1250px)]">
+      <section className="px-6 pt-[clamp(40px,6vw,80px)] pb-[clamp(16px,3vw,32px)] max-[640px]:px-4">
+        <div className="mx-auto w-[min(100%,1200px)]">
           <SectionHeading
             eyebrow="Tag"
-            title={tag.name}
-            description="A focused view of posts connected by this tag."
+            title={`#${tag.name}`}
+            description={`${tag.posts.length} ${tag.posts.length === 1 ? "post" : "posts"} with this tag.`}
           />
           <PostGrid
             emptyDescription="Posts with this tag will appear here once published."

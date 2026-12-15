@@ -1,17 +1,18 @@
 @import "tailwindcss";
 
 :root {
+  /* Warm off-white paper, neutral ink. Monochrome: the accent is graphite. */
   --color-paper: #faf8f3;
-  --color-surface: #f2eee5;
-  --color-ink: #141311;
-  --color-muted: #6b6660;
-  --color-subtle: #928c84;
-  --color-hairline: #e5e1d6;
-  --color-accent: #3a4a2c;
-  --color-accent-soft: #eef0e5;
-  --color-danger: #7a2418;
+  --color-surface: #f3f0e8;
+  --color-ink: #1d1c1a;
+  --color-muted: #66625c;
+  --color-subtle: #8a857e;
+  --color-hairline: #e4e0d6;
+  --color-accent: #4a4743;
+  --color-accent-soft: #ece9e2;
+  --color-danger: #8a2a1c;
   --color-danger-soft: #f6ebe6;
-  --color-success: #3a4a2c;
+  --color-success: #3f4a35;
 
   --background: var(--color-paper);
   --foreground: var(--color-ink);
@@ -31,9 +32,14 @@
   --color-danger: var(--color-danger);
   --color-danger-soft: var(--color-danger-soft);
   --color-success: var(--color-success);
-  --font-serif: var(--font-newsreader);
-  --font-sans: var(--font-geist);
-  --font-mono: var(--font-geist-mono);
+  /* Playfair for headlines, Source Serif for reading, Geist for UI. */
+  --font-display: var(--font-playfair), ui-serif, Georgia, serif;
+  --font-serif: var(--font-source-serif), ui-serif, Georgia, serif;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  /* Shape rule: media and cards 14px, pills full. */
+  --radius-media: 14px;
 }
 
 html {

@@ -12,10 +12,10 @@ const initialState: NewsletterState = {
 };
 
 const labelClass =
-  "grid gap-2 font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--color-subtle)]";
+  "grid gap-2 font-sans text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted)]";
 
 const inputClass =
-  "h-11 w-full min-w-0 border border-[var(--color-hairline)] bg-[var(--color-paper)] px-3 text-[15px] normal-case tracking-normal text-[var(--color-ink)] outline-none transition focus:border-[var(--color-accent)] focus:shadow-[0_0_0_3px_var(--color-accent-soft)]";
+  "h-11 w-full min-w-0 rounded-full border border-[var(--color-hairline)] bg-[var(--color-paper)] px-4 text-[15px] normal-case tracking-normal text-[var(--color-ink)] outline-none transition focus:border-[var(--color-accent)] focus:shadow-[0_0_0_3px_var(--color-accent-soft)]";
 
 export default function NewsletterSignup() {
   const [state, formAction, isPending] = useActionState(
@@ -48,7 +48,7 @@ export default function NewsletterSignup() {
         />
       </label>
       <button
-        className="h-11 cursor-pointer bg-[var(--color-ink)] px-5 font-[family-name:var(--font-geist-mono)] text-[11px] uppercase tracking-[0.14em] text-[var(--color-paper)] transition hover:bg-[var(--color-accent)] active:translate-y-px disabled:cursor-wait disabled:opacity-70"
+        className="h-11 cursor-pointer rounded-full bg-[var(--color-ink)] px-6 font-sans text-[13px] font-medium text-[var(--color-paper)] whitespace-nowrap transition hover:bg-[var(--color-accent)] active:translate-y-px disabled:cursor-wait disabled:opacity-70"
         disabled={isPending}
         type="submit"
       >

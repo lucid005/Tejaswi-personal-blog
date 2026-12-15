@@ -19,9 +19,9 @@ export async function generateMetadata({
   const category = await getPostsByCategorySlug(slug);
 
   return {
-    title: `${category.name} | Tejaswi Blog`,
+    title: category.name,
     description:
-      category.description || `Browse ${category.name} posts from Tejaswi Blog.`,
+      category.description || `Browse ${category.name} posts by Tejaswi.`,
   };
 }
 
@@ -31,8 +31,8 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
 
   return (
     <PageShell>
-      <section className="px-6 py-[clamp(36px,7vw,92px)] max-[640px]:px-4">
-        <div className="mx-auto w-[min(100%,1250px)]">
+      <section className="px-6 pt-[clamp(40px,6vw,80px)] pb-[clamp(16px,3vw,32px)] max-[640px]:px-4">
+        <div className="mx-auto w-[min(100%,1200px)]">
           <SectionHeading
             eyebrow="Category"
             title={category.name}

@@ -98,13 +98,13 @@ export default function FormattedContent({ content }: { content: string }) {
   const blocks = parseContent(content);
 
   return (
-    <div className="mx-auto w-full max-w-[65ch] font-[family-name:var(--font-newsreader)] text-[1.15rem] leading-[1.75] text-[var(--color-ink)]">
+    <div className="mx-auto w-full max-w-[65ch] font-serif text-[1.15rem] leading-[1.75] text-[var(--color-ink)]">
       {blocks.map((block) => {
         if (block.type === "heading") {
           return (
             <h2
               key={block.id}
-              className="mb-5 mt-14 font-[family-name:var(--font-newsreader)] text-[clamp(1.8rem,3vw,2.4rem)] font-normal leading-[1.15] tracking-[-0.015em] text-[var(--color-ink)]"
+              className="mb-5 mt-14 font-display text-[clamp(1.8rem,3vw,2.4rem)] font-normal leading-[1.15] tracking-[-0.015em] text-[var(--color-ink)]"
             >
               {block.text}
             </h2>
@@ -115,7 +115,7 @@ export default function FormattedContent({ content }: { content: string }) {
           return (
             <h3
               key={block.id}
-              className="mb-4 mt-10 font-[family-name:var(--font-newsreader)] text-[clamp(1.4rem,2vw,1.75rem)] font-normal leading-[1.2] tracking-[-0.01em] text-[var(--color-ink)]"
+              className="mb-4 mt-10 font-display text-[clamp(1.4rem,2vw,1.75rem)] font-normal leading-[1.2] tracking-[-0.01em] text-[var(--color-ink)]"
             >
               {block.text}
             </h3>
@@ -126,7 +126,7 @@ export default function FormattedContent({ content }: { content: string }) {
           return (
             <blockquote
               key={block.id}
-              className="my-10 border-l-2 border-[var(--color-accent)] pl-6 font-[family-name:var(--font-newsreader)] text-[1.35rem] italic leading-[1.55] tracking-[-0.005em] text-[var(--color-ink)]"
+              className="my-10 border-l-2 border-[var(--color-hairline)] py-1 pl-6 font-serif text-[1.3rem] italic leading-[1.6] text-[var(--color-muted)]"
             >
               {block.text}
             </blockquote>

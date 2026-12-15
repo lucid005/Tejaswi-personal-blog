@@ -1,3 +1,5 @@
+import { removeSubscriberAction } from "@/app/admin/(dashboard)/subscribers/actions";
+import ConfirmButton from "@/components/admin/ConfirmButton";
 import * as ui from "@/components/admin/ui";
 import { formatPostDate } from "@/lib/posts";
 import { prisma } from "@/lib/prisma";
@@ -31,10 +33,24 @@ export default async function AdminSubscribersPage() {
                   {subscriber.email}
                 </p>
               </div>
-              <p className={ui.meta}>
-                {subscriber.active ? "Joined" : "Left"}{" "}
-                {formatPostDate(subscriber.createdAt)}
-              </p>
+              <div className="flex items-center gap-4">
+                <p className={ui.meta}>
+                  {subscriber.active
+                    ? `Joined ${formatPostDate(subscriber.createdAt)}`
+                    : `Left ${formatPostDate(subscriber.updatedAt)}`}
+                </p>
+                {subscriber.active ? (
+                  <form action={removeSubscriberAction}>
+                    <input name="subscriberId" type="hidden" value={subscriber.id} />
+                    <ConfirmButton
+                      className={ui.dangerButton}
+                      message={`Take ${subscriber.email} off the newsletter? They can sign up again any time.`}
+                    >
+                      Remove
+                    </ConfirmButton>
+                  </form>
+                ) : null}
+              </div>
             </li>
           ))}
         </ul>
