@@ -1,0 +1,30 @@
+const HOME = "/";
+
+// Control characters can split headers or defeat the prefix checks below.
+// Written as escapes on purpose: the literal bytes make git treat this file as
+// binary, which hides a security rule from diffs, blame, and review.
+const CONTROL_CHARS = /[\x00-\x1F\x7F]/;
+
+/**
+ * Validates a caller-supplied return path before it is used in a redirect.
+ *
+ * Only plain site-relative paths survive. Anything that could send a reader to
+ * another origin — an absolute URL, a protocol-relative `//host`, a backslash
+ * variant some parsers treat as a scheme separator — falls back to the home
+ * feed, as does anything containing control characters.
+ *
+ * This is the only place that rule is expressed; every redirect honouring a
+ * caller-supplied destination goes through it.
+ */
+export function safeNext(next: string | null | undefined) {
+  if (!next) return HOME;
+
+  if (CONTROL_CHARS.test(next)) return HOME;
+
+  if (!next.startsWith("/")) return HOME;
+
+  // "//evil.com" and "/\evil.com" are both read as another origin.
+  if (next.startsWith("//") || next.startsWith("/\\")) return HOME;
+
+  return next;
+}
