@@ -142,7 +142,8 @@ export async function updateReaderPasswordAction(
 // Signs out and returns to the home page. Used by the navbar and settings page.
 export async function navLogoutAction() {
   const supabase = await createSupabaseServerClient();
-  await supabase.auth.signOut();
+  // "local" ends only this browser's session; the default signs out everywhere.
+  await supabase.auth.signOut({ scope: "local" });
   revalidatePath("/", "layout");
   redirect("/");
 }
